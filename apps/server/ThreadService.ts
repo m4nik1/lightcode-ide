@@ -156,7 +156,7 @@ export class ThreadService {
           //     nextMessageSequence(input.threadID),
           //   );
           // }
-          console.log('claude event: ', event)
+          console.log('claude event: ', event )
           yield event;
         }
       }

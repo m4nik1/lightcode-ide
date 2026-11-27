@@ -36,15 +36,15 @@
     "@electron-forge/plugin-fuses": "^7.11.2",
     "@electron-forge/plugin-vite": "^7.11.2",
     "@electron/fuses": "^1.8.0",
+    "@novus/web": "1.0.0-alpha-3",
     "@types/electron-squirrel-startup": "^1.0.2",
     "@typescript-eslint/eslint-plugin": "^5.62.0",
     "@typescript-eslint/parser": "^5.62.0",
-    "electron": "43.3.0",
+    "electron": "45.4.1",
     "eslint": "^8.57.1",
     "eslint-plugin-import": "^2.32.0",
     "typescript": "^6.0.3",
-    "vite": "^5.4.21",
-    "@novus/web": "1.0.0-alpha-3"
+    "vite": "^5.4.21"
   },
   "dependencies": {
     "@lightcode/server": "1.0.0",

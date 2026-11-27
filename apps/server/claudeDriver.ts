@@ -6,6 +6,7 @@ export default class claudeDriver {
     return {
       cwd: path,
       // First turn creates the session with our thread ID; later turns resume it
+      pathToClaudeCodeExecutable:'/Users/maniksoomro/.local/bin/claude',
       ...(resume ? { resume: sessionId } : { sessionId }),
       allowedTools: ['Read', 'Glob', 'Grep'],
       model: model,
