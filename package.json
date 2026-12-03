@@ -32,8 +32,12 @@
   "allowScripts": {
     "electron@41.1.1": true,
     "electron@45.4.1": true,
+    "electron@45.6.0": true,
     "electron-winstaller@5.4.0": true,
     "esbuild@0.21.5": true
+  },
+  "overrides": {
+    "tar": "^8.1.0"
   },
   "dependencies": {
     "@openai/codex": "0.163.0",
