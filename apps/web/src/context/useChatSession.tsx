@@ -3,16 +3,14 @@
   Also passes thinking traces to the chatView/messages
 */
 
-
 import { useAIChat } from "./useAIChat";
 import { trpcClient } from "@/utils/trpc";
 import { useThreads } from "./useThreads";
-import { queryClient } from '../utils/trpc'
+import { queryClient } from "../utils/trpc";
 import { noThreadAtom, threadAtom } from "@/lib/threadAtoms";
 import { useAtomValue, useStore } from "jotai";
 
 export function useChatSession() {
-  
   const store = useStore();
   const { model, access, setTurn } = useAIChat();
   const { currentThread, setThread, newThread } = useThreads();
@@ -44,7 +42,14 @@ export function useChatSession() {
     const assistantMessageID = crypto.randomUUID();
 
     store.set(threadAtom(threadID), (s) => {
-      return { ...s, messages: [...s.messages, { id: userMessageID, text, role: 'user' }, { id: assistantMessageID, text: '', role: 'assistant' }] }
+      return {
+        ...s,
+        messages: [
+          ...s.messages,
+          { id: userMessageID, text, role: "user" },
+          { id: assistantMessageID, text: "", role: "assistant" },
+        ],
+      };
     });
 
     setTurn(true);
@@ -60,6 +65,7 @@ export function useChatSession() {
 
       let markedRunning = false;
 
+      // Check that if the model is codex if not then claude
       for await (const chunk of streamChat) {
         // The server has marked the thread running by the first event
         if (!markedRunning) {
@@ -75,11 +81,13 @@ export function useChatSession() {
               ...s,
               thinking: false,
               messages: s.messages.map((m) =>
-                m.id == assistantMessageID ? { ...m, text: m.text + responseText } : m,
+                m.id == assistantMessageID
+                  ? { ...m, text: m.text + responseText }
+                  : m,
               ),
             };
           });
-        } else if(chunk.method != "turn/completed"){
+        } else if (chunk.method != "turn/completed") {
           store.set(threadAtom(threadID), (s) => {
             return {
               ...s,
@@ -104,7 +112,9 @@ export function useChatSession() {
       // Only update the title if one was generated and the user is still on this thread
       if (title) {
         setThread((current) =>
-          current?.id == threadID && current.title != title ? { ...current, title } : current,
+          current?.id == threadID && current.title != title
+            ? { ...current, title }
+            : current,
         );
       }
     } finally {
