@@ -2,6 +2,7 @@ import { CodexAppServerClient } from '@lightcode/codex-protocol'
 import type { ThreadStartResponse } from '@lightcode/codex-protocol'
 import type { AIReasoningEffort } from './aiModelConfig.ts'
 import claudeDriver from "./claudeDriver.ts";
+import { type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 
 const PLAN_MODE_INSTRUCTIONS = `<collaboration_mode>
 # Collaboration Mode: Plan
@@ -99,17 +100,17 @@ export default class lightThread {
     }
   }
 
-  async *sendClaudeQueryStream(model: string, thinking: AIReasoningEffort, query: string, sessionId: string, cwd: string) {
+  async *sendClaudeQueryStream(model: string, thinking: AIReasoningEffort, query: string, cwd: string) : AsyncGenerator<SDKMessage> {
     if(this.claudeInstance == null) {
       throw new Error("Harness is not available");
     }
 
-    // Resume the session if a previous turn already created it
-    const resume = this.id === sessionId;
-
     try {
-      for await (const event of this.claudeInstance.streamTurn(query, sessionId, cwd, model, resume)) {
-        this.id = sessionId;
+      for await (const event of this.claudeInstance.streamTurn(query, this.id, cwd, model)) {
+        // Capture Claude's generated session ID on the first turn so later turns resume it
+        if (!this.id && "session_id" in event && event.session_id) {
+          this.id = event.session_id;
+        }
         yield event
       }
     } catch(err) {

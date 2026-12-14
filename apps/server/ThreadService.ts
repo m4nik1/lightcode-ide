@@ -13,7 +13,11 @@ import { CodexAppServerClient } from "@lightcode/codex-protocol";
 import type { lightHarness } from "./types.ts";
 import type { ServerNotification } from "@lightcode/codex-protocol";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { TITLE_MODEL_ID, type AIModelId, type AIReasoningEffort } from "./aiModelConfig.ts";
+import {
+  TITLE_MODEL_ID,
+  type AIModelId,
+  type AIReasoningEffort,
+} from "./aiModelConfig.ts";
 
 type AIMessage = {
   threadID: string;
@@ -41,18 +45,20 @@ export class ThreadService {
   }
 
   async stopTurn(threadID: string) {
-    console.log("Interrupting turn")
+    console.log("Interrupting turn");
 
-    const runningThread = this.threads.get(threadID)
+    const runningThread = this.threads.get(threadID);
 
     if (!runningThread) {
-      throw new Error(`No active thread found for ${threadID}`)
+      throw new Error(`No active thread found for ${threadID}`);
     }
 
-    await runningThread.stopTurn()
+    await runningThread.stopTurn();
   }
 
-  async *sendMessage(input: AIMessage): AsyncGenerator<ServerNotification | SDKMessage> {
+  async *sendMessage(
+    input: AIMessage,
+  ): AsyncGenerator<ServerNotification | SDKMessage> {
     // One turn per thread; claim it before any async work so overlapping
     // requests can't store a message or clear another turn's running state
     if (this.runningThreadIDs.has(input.threadID)) {
@@ -69,7 +75,7 @@ export class ThreadService {
 
       // Making new thread...
       if (!findThread) {
-        console.log("A thread does not exist making a new one...")
+        console.log("A thread does not exist making a new one...");
         const project = getProjectByThreadID(input.threadID);
 
         if (!project) {
@@ -78,22 +84,24 @@ export class ThreadService {
 
         let harness;
 
-        if (input.model.model.includes('gpt')) {
+        if (input.model.model.includes("gpt")) {
           // Do something specific for GPT models
-          console.log("we are running a gpt model")
-          harness = this.harnessDriver.codex
+          console.log("we are running a gpt model");
+          harness = this.harnessDriver.codex;
 
           // Set thread type to harness (type, id)
-          updateThreadType.get('codex', input.threadID);
+          updateThreadType.get("codex", input.threadID);
+        } else if (input.model.model.includes("claude")) {
+          harness = this.harnessDriver.claude;
+          updateThreadType.get("claude", input.threadID);
         }
-        else if(input.model.model.includes('claude')) {
-          harness = this.harnessDriver.claude
-          updateThreadType.get('claude', input.threadID);
-        }
-        
-        findThread = new lightThread(this.harnessDriver.codex.getInstance(), this.harnessDriver.claude);
 
-        if(input.model.model.includes('gpt')) {
+        findThread = new lightThread(
+          this.harnessDriver.codex.getInstance(),
+          this.harnessDriver.claude,
+        );
+
+        if (input.model.model.includes("gpt")) {
           findThread = await findThread.createThread(
             project.path,
             input.access,
@@ -115,13 +123,22 @@ export class ThreadService {
         nextMessageSequence(input.threadID),
       );
 
-      console.log(`Sending message to ${input.model.model} with ${input.model.thinking}`)
-      if(input.model.model.includes('gpt')) {
-        for await (const event of findThread.sendCodexQueryStream(input.model.model, input.model.thinking, input.mode, input.message)) {
+      console.log(
+        `Sending message to ${input.model.model} with ${input.model.thinking}`,
+      );
+      if (input.model.model.includes("gpt")) {
+        for await (const event of findThread.sendCodexQueryStream(
+          input.model.model,
+          input.model.thinking,
+          input.mode,
+          input.message,
+        )) {
           // console.log("Event received: ", event);
-          if (event.method == 'item/completed'
-            && event.params.item.type === 'agentMessage'
-            && event.params.item.phase == 'final_answer') {
+          if (
+            event.method == "item/completed" &&
+            event.params.item.type === "agentMessage" &&
+            event.params.item.phase == "final_answer"
+          ) {
             storeMessage.get(
               crypto.randomUUID(),
               input.threadID,
@@ -136,7 +153,7 @@ export class ThreadService {
         }
       }
       // This is for claude
-      // TODO: Make sure to to give the input.threadID 
+      // TODO: Make sure to to give the input.threadID
       // so thread can be stored as that id
       else {
         const project = getProjectByThreadID(input.threadID);
@@ -144,19 +161,24 @@ export class ThreadService {
           throw new Error(`No project found for thread ${input.threadID}`);
         }
 
-        for await (const event of findThread.sendClaudeQueryStream(input.model.model, input.model.thinking, input.message, input.threadID, project.path)) {
-          // if (event.type === 'result' && event.subtype === 'success') {
-          //   storeMessage.get(
-          //     crypto.randomUUID(),
-          //     input.threadID,
-          //     event.result,
-          //     input.model.model,
-          //     input.model.thinking,
-          //     "assistant",
-          //     nextMessageSequence(input.threadID),
-          //   );
-          // }
-          console.log('claude event: ', event )
+        for await (const event of findThread.sendClaudeQueryStream(
+          input.model.model,
+          input.model.thinking,
+          input.message,
+          project.path,
+        )) {
+          if (event.subtype === "success") {
+            storeMessage.get(
+              crypto.randomUUID(),
+              input.threadID,
+              event.result,
+              input.model.model,
+              input.model.thinking,
+              "assistant",
+              nextMessageSequence(input.threadID),
+            );
+          }
+          console.log("claude event: ", event);
           yield event;
         }
       }
@@ -181,7 +203,9 @@ export class ThreadService {
 
     // Get the first message from the thread
     const messages = loadMessagesFromThread(threadID);
-    const firstMessage = messages.find((message) => message.role === "user")?.text;
+    const firstMessage = messages.find(
+      (message) => message.role === "user",
+    )?.text;
 
     if (!firstMessage) {
       throw new Error("No user message found in the thread");
@@ -189,20 +213,24 @@ export class ThreadService {
 
     let title = "";
 
-    const runningThread = await this.harnessDriver.codex.getInstance().startThread({ ephemeral: true });
+    const runningThread = await this.harnessDriver.codex
+      .getInstance()
+      .startThread({ ephemeral: true });
 
-    for await (const event of this.harnessDriver.codex.getInstance().streamTurn({
-      threadId: runningThread.thread.id,
-      model: TITLE_MODEL_ID,
-      effort: "low",
-      input: [
-        {
-          type: "text",
-          text: `Generate a short title only for this user message:\n${firstMessage}`,
-          text_elements: [],
-        },
-      ],
-    })) {
+    for await (const event of this.harnessDriver.codex
+      .getInstance()
+      .streamTurn({
+        threadId: runningThread.thread.id,
+        model: TITLE_MODEL_ID,
+        effort: "low",
+        input: [
+          {
+            type: "text",
+            text: `Generate a short title only for this user message:\n${firstMessage}`,
+            text_elements: [],
+          },
+        ],
+      })) {
       if (
         event.method === "item/completed" &&
         event.params.item.type === "agentMessage"
@@ -211,7 +239,7 @@ export class ThreadService {
       }
     }
 
-    if (title !== '' && title !== "Untitled chat") {
+    if (title !== "" && title !== "Untitled chat") {
       renameThread.get(title, threadID);
     }
 
