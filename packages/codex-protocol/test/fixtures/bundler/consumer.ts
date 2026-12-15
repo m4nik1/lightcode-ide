@@ -43,7 +43,7 @@ const turnParams = {
   disabledPluginIds: [],
 } satisfies TurnStartParams;
 const modelMetadata: Pick<Model, "availableAccessPrograms"> = {
-  availableAccessPrograms: { cyber: [] },
+  availableAccessPrograms: { cyber: [], daybreakAvailability: "default" },
 };
 const originator: Thread["originator"] = null;
 
