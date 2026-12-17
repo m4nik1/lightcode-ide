@@ -42,18 +42,22 @@ if (!codexVendorDir) {
   );
 }
 
+const icon = path.resolve(__dirname, 'assets/novus');
+const linuxOptions = { options: { icon: icon + '.png' } };
+
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    extraResource: [codexVendorDir],
+    icon,
+    extraResource: [codexVendorDir, icon + '.png'],
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({}),
+    new MakerSquirrel({ setupIcon: icon + '.ico' }),
     new MakerZIP({}, ['darwin']),
     new MakerDMG({}, ['darwin']),
-    new MakerRpm({}),
-    new MakerDeb({}),
+    new MakerRpm(linuxOptions),
+    new MakerDeb(linuxOptions),
   ],
   plugins: [
     new VitePlugin({

@@ -29,8 +29,14 @@ function updateServerStatus(status: string) {
 }
 
 const createWindow = () => {
-  // Create the browser window.
+  const icon = app.isPackaged
+    ? path.join(process.resourcesPath, 'novus.png')
+    : path.join(app.getAppPath(), 'assets', 'novus.png');
+
+  if (isMac && !app.isPackaged) app.dock?.setIcon(icon);
+
   mainWindow = new BrowserWindow({
+    icon,
     width: 1500,
     height: 1000,
     autoHideMenuBar: true,
