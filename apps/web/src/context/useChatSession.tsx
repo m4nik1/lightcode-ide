@@ -66,34 +66,54 @@ export function useChatSession() {
       let markedRunning = false;
 
       // Check that if the model is codex if not then claude
-      for await (const chunk of streamChat) {
-        // The server has marked the thread running by the first event
-        if (!markedRunning) {
-          markedRunning = true;
-          void queryClient.invalidateQueries({ queryKey: ["threads"] });
+      if(model.model.includes("gpt")) {
+        for await (const chunk of streamChat) {
+          // The server has marked the thread running by the first event
+          if (!markedRunning) {
+            markedRunning = true;
+            void queryClient.invalidateQueries({ queryKey: ["threads"] });
+          }
+
+          if (chunk.method == "item/agentMessage/delta") {
+            const responseText = chunk.params.delta;
+
+            store.set(threadAtom(threadID), (s) => {
+              return {
+                ...s,
+                thinking: false,
+                messages: s.messages.map((m) =>
+                  m.id == assistantMessageID
+                    ? { ...m, text: m.text + responseText }
+                    : m,
+                ),
+              };
+            });
+          } else if (chunk.method != "turn/completed") {
+            store.set(threadAtom(threadID), (s) => {
+              return {
+                ...s,
+                thinking: true,
+              };
+            });
+          }
         }
-
-        if (chunk.method == "item/agentMessage/delta") {
-          const responseText = chunk.params.delta;
-
-          store.set(threadAtom(threadID), (s) => {
-            return {
-              ...s,
-              thinking: false,
-              messages: s.messages.map((m) =>
-                m.id == assistantMessageID
-                  ? { ...m, text: m.text + responseText }
-                  : m,
-              ),
-            };
-          });
-        } else if (chunk.method != "turn/completed") {
-          store.set(threadAtom(threadID), (s) => {
-            return {
-              ...s,
-              thinking: true,
-            };
-          });
+      } else {
+        for await (const chunk of streamChat) {
+          if(chunk.type == "stream_event" && chunk.event.type == "content_block_delta") {
+            const responseText = chunk.event.delta.text;
+            
+            store.set(threadAtom(threadID), (s) => {
+              return {
+                ...s,
+                thinking: false,
+                messages: s.messages.map((m) =>
+                  m.id == assistantMessageID
+                    ? { ...m, text: m.text + responseText }
+                    : m,
+                ),
+              };
+            });
+          }
         }
       }
     } finally {
