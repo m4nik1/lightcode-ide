@@ -25,6 +25,7 @@ export type PickerOption<TValue extends string> = {
 
 const modelLabels: Record<AIModelId, string> = {
   "claude-opus-5-5": "Opus 5.5",
+  "claude-haiku-5-5": "Haiku 5.5",
   "gpt-6.3-astra": "GPT-6.3 Astra",
   "gpt-6.2-sol": "GPT-6.2 Sol",
   "gpt-6.2-astra": "GPT-6.2 Astra",

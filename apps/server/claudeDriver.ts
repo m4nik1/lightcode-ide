@@ -1,39 +1,46 @@
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 
-function getClaudeExecutablePath(): string {
-  if (process.env.CLAUDE_CODE_PATH) {
-    return process.env.CLAUDE_CODE_PATH;
-  }
+// Prefer the user's installed CLI. Search PATH plus common install folders,
+// since GUI-launched Electron apps often get a minimal PATH.
+function findClaudeExecutable(): string {
+  if (process.env.CLAUDE_CODE_PATH) return process.env.CLAUDE_CODE_PATH;
 
-  switch (process.platform) {
-    case "linux":
-      return "/home/manik/.local/share/vite-plus/bin/claude";
-    case "win32":
-      return "C:\\Program Files\\Claude\\claude.exe";
-    case "darwin":
-    default:
-      return path.join(os.homedir(), ".local", "bin", "claude");
-  }
+  const bin = process.platform === "win32" ? "claude.exe" : "claude";
+  const dirs = [
+    ...(process.env.PATH ?? "").split(path.delimiter).filter(Boolean),
+    path.join(os.homedir(), ".local", "bin"),
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+  ];
+
+  const found = dirs
+    .map((dir) => path.join(dir, bin))
+    .find((p) => fs.statSync(p, { throwIfNoEntry: false })?.isFile());
+
+  return found ?? "claude";
 }
 
 export default class claudeDriver {
-
   buildClaudeOptions(model: string, cwdPath: string, sessionId: string | null) {
     return {
       cwd: cwdPath,
       // First turn lets Claude create a session; later turns resume it
-      pathToClaudeCodeExecutable: getClaudeExecutablePath(),
+      pathToClaudeCodeExecutable: findClaudeExecutable(),
       ...(sessionId ? { resume: sessionId } : {}),
-      allowedTools: ['Read', 'Glob', 'Grep'],
+      allowedTools: ["Read", "Glob", "Grep"],
       model: model,
-      permissionMode: 'acceptEdits' as const,
+      permissionMode: "acceptEdits" as const,
       includePartialMessages: true,
-    }
+    };
   }
 
   streamTurn(prompt: string, sessionId: string | null, path: string, model: string) {
-    return query({ prompt, options: this.buildClaudeOptions(model, path, sessionId) });
+    return query({
+      prompt,
+      options: this.buildClaudeOptions(model, path, sessionId),
+    });
   }
 }

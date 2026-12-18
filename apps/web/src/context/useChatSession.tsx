@@ -99,20 +99,33 @@ export function useChatSession() {
         }
       } else {
         for await (const chunk of streamChat) {
-          if(chunk.type == "stream_event" && chunk.event.type == "content_block_delta") {
-            const responseText = chunk.event.delta.text;
-            
-            store.set(threadAtom(threadID), (s) => {
-              return {
+          if (
+            chunk.type === "stream_event" &&
+            chunk.event.type === "content_block_delta"
+          ) {
+            if (chunk.event.delta.type === "text_delta") {
+              const responseText = chunk.event.delta.text;
+
+              store.set(threadAtom(threadID), (s) => {
+                return {
+                  ...s,
+                  thinking: false,
+                  messages: s.messages.map((m) =>
+                    m.id == assistantMessageID
+                      ? { ...m, text: m.text + responseText }
+                      : m,
+                  ),
+                };
+              });
+            } else if (
+              chunk.event.delta.type === "thinking_delta" ||
+              chunk.event.delta.type === "input_json_delta"
+            ) {
+              store.set(threadAtom(threadID), (s) => ({
                 ...s,
-                thinking: false,
-                messages: s.messages.map((m) =>
-                  m.id == assistantMessageID
-                    ? { ...m, text: m.text + responseText }
-                    : m,
-                ),
-              };
-            });
+                thinking: true,
+              }));
+            }
           }
         }
       }
