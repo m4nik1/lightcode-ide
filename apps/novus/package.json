@@ -1,6 +1,7 @@
 {
   "name": "@novus/app",
   "productName": "novus",
+  "desktopName": "novus.desktop",
   "version": "1.0.0-alpha-4",
   "description": "AI window for Lightcode",
   "main": ".vite/build/main.cjs",

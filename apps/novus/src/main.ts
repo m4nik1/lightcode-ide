@@ -6,6 +6,8 @@ import { startServer, stopServer } from '../../server/index.ts';
 
 const isMac = process.platform === 'darwin';
 
+if (process.platform === 'linux') app.commandLine.appendSwitch('class', 'novus');
+
 if (
   process.platform === 'linux' &&
   (process.env.XDG_SESSION_TYPE === 'wayland' || process.env.WAYLAND_DISPLAY)

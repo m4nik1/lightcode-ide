@@ -43,7 +43,7 @@ if (!codexVendorDir) {
 }
 
 const icon = path.resolve(__dirname, 'assets/novus');
-const linuxOptions = { options: { icon: icon + '.png' } };
+const linuxOptions = { options: { name: 'novus', bin: 'novus', icon: icon + '.png' } };
 
 const config: ForgeConfig = {
   packagerConfig: {
@@ -55,7 +55,7 @@ const config: ForgeConfig = {
   makers: [
     new MakerSquirrel({ setupIcon: icon + '.ico' }),
     new MakerZIP({}, ['darwin']),
-    new MakerDMG({}, ['darwin']),
+    new MakerDMG({ icon: icon + '.icns' }, ['darwin']),
     new MakerRpm(linuxOptions),
     new MakerDeb(linuxOptions),
   ],
