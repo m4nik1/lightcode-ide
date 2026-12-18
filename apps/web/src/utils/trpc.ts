@@ -66,6 +66,10 @@ type Router = {
       model: { model: AIModelId; thinking: AIReasoningEffort };
       mode: "build" | "plan";
       access: "read-only" | "workspace-write" | "danger-full-access";
+      /** Saved as the prompt's id; a resend keeps it so the row is reused. */
+      userMessageId?: string;
+      /** Saved as the reply's id, matching the bubble it streams into. */
+      assistantMessageId?: string;
     }) => Promise<AsyncGenerator<AIEvent>>;
   };
   getThreadTitle: {

@@ -1,7 +1,12 @@
 import { type RefObject } from "react";
 import { cn } from "../../lib/utils";
 import type { FileSearchResult } from "@/utils/trpc";
-import { entryIcon, entryPath } from "../FileMentionMenu";
+import {
+  entryDirectory,
+  entryIcon,
+  entryPath,
+  mentionOptionId,
+} from "../FileMentionMenu";
 
 interface FileItemProps {
   entry: FileSearchResult;
@@ -20,6 +25,7 @@ export default function FileItem({
 }: FileItemProps) {
   const { Icon, colorClassName } = entryIcon(entry);
   const isActive = index === currentIndex;
+  const directory = entryDirectory(entry);
   const extension = entry.fileName.split(".").at(-1)?.toLowerCase();
   const badge =
     entry.fileName === "package.json"
@@ -30,8 +36,10 @@ export default function FileItem({
   return (
     <button
       ref={isActive ? activeRowRef : undefined}
+      id={mentionOptionId(index)}
       type="button"
       role="option"
+      tabIndex={-1}
       aria-selected={isActive}
       title={entryPath(entry)}
       onMouseDown={(event) => event.preventDefault()}
@@ -60,9 +68,9 @@ export default function FileItem({
       )}
       <span className="file-mention-label">
         <span className="file-mention-name">{entry.fileName}</span>
-        {entry.relativePath ? (
-          <span className="file-mention-directory">
-            {entry.relativePath}
+        {directory ? (
+          <span className="file-mention-directory" dir="rtl">
+            <bdi>{directory}</bdi>
           </span>
         ) : null}
       </span>

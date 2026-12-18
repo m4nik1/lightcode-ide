@@ -47,4 +47,11 @@ if (!threadColumns.some((column) => column.name === 'type')) {
     database.exec(`ALTER TABLE threads ADD COLUMN type TEXT`);
 }
 
+// Older builds deleted only the thread row, leaving its messages behind.
+// Clear those orphans once at startup.
+database.exec(`
+    DELETE FROM messages
+    WHERE NOT EXISTS (SELECT 1 FROM threads WHERE threads.id = messages.thread_id)
+`);
+
 export default database;

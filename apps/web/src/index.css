@@ -1,31 +1,98 @@
 @import "tailwindcss";
+/* Enter/exit keyframes for the Radix menus' animate-in / fade-in / zoom-in
+   classes; the reduced-motion rule below neutralizes them. */
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/jetbrains-mono";
 
 @theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
-/* T3 Code's default dark palette. The single source of truth for colors:
-   theme.ts maps these to utilities (bg-canvas, text-fg, ...). `static` keeps
-   every variable emitted so inline styles can reference them too. */
+/* Novus palette, taken from the app icon: deep teal ink, cream, and the
+   sunset dot. The single source of truth for colors: theme.ts maps these to
+   utilities (bg-canvas, text-fg, ...). `static` keeps every variable emitted
+   so inline styles can reference them too. Light values live below. */
 @theme static {
-  --color-canvas: #0a0a0a;
-  --color-surface: #111111;
-  --color-surface-hover: #141414;
-  --color-surface-active: #1b1b1b;
-  --color-line: rgb(255 255 255 / 8%);
-  --color-scrollbar: rgb(255 255 255 / 8%);
-  --color-scrollbar-hover: rgb(255 255 255 / 12%);
-  --color-fg: #f5f5f5;
-  --color-fg-secondary: #d4d4d4;
-  --color-fg-muted: #a1a1a1;
-  --color-fg-disabled: #737373;
-  --color-primary: #346bf1;
-  --color-primary-hover: #3061da;
-  --color-accent-text: #51a2ff;
-  --color-danger: #fb414a;
-  --color-danger-hover: #fc5a62;
-  --color-warning: #ffb900;
-  --color-warning-hover: #ffd230;
+  --color-canvas: #0b1414;
+  --color-surface: #111c1c;
+  --color-surface-hover: #162323;
+  --color-surface-active: #1c2c2b;
+  --color-raised: #142020;
+  --color-line: rgb(246 233 200 / 9%);
+  --color-line-strong: rgb(246 233 200 / 18%);
+  --color-scrollbar: rgb(246 233 200 / 10%);
+  --color-scrollbar-hover: rgb(246 233 200 / 18%);
+  --color-fg: #f4efe3;
+  --color-fg-secondary: #d9d3c4;
+  --color-fg-muted: #a9a496;
+  /* >=4.5:1 on canvas, surface and surface-active (4.56:1 at worst), so
+     hints and shortcuts stay readable on every panel */
+  --color-fg-disabled: #949086;
+  /* Cream "sun": the primary action */
+  --color-primary: #f6e9c8;
+  --color-primary-hover: #fff4da;
+  --color-on-primary: #0b1414;
+  /* Sunset: focus rings, links, selection */
+  --color-accent-text: #f0ae7f;
+  --color-ring: #e79b65;
+  --color-selection: rgb(231 155 101 / 18%);
+  --color-danger: #ff6b5e;
+  --color-danger-hover: #ff8478;
+  /* Text on bg-danger: 6.7:1 on danger, 7.9:1 on danger-hover */
+  --color-on-danger: #0b1414;
+  --color-warning: #f4c95d;
+  --color-warning-hover: #f8d885;
+  --shadow-popover: 0 16px 40px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(246 233 200 / 5%);
+  --shadow-composer: 0 10px 32px rgb(0 0 0 / 30%), inset 0 1px 0 rgb(246 233 200 / 5%);
+  /* Modal overlay behind dialogs */
+  --color-scrim: rgb(0 0 0 / 55%);
+
+  /* shadcn primitives in components/ui read these names */
+  --color-popover: var(--color-raised);
+  --color-popover-foreground: var(--color-fg);
+  --color-accent: var(--color-surface-active);
+  --color-accent-foreground: var(--color-fg);
+  --color-muted-foreground: var(--color-fg-muted);
+  --color-destructive: var(--color-danger);
+  --color-foreground: var(--color-fg);
+  --color-input: var(--color-line-strong);
+  --color-border: var(--color-line);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-canvas: #f6f6f3;
+    --color-surface: #ffffff;
+    --color-surface-hover: #ecece7;
+    --color-surface-active: #e3e4de;
+    --color-raised: #ffffff;
+    --color-line: rgb(16 34 33 / 11%);
+    --color-line-strong: rgb(16 34 33 / 22%);
+    --color-scrollbar: rgb(16 34 33 / 14%);
+    --color-scrollbar-hover: rgb(16 34 33 / 24%);
+    --color-fg: #102221;
+    --color-fg-secondary: #2b3c3b;
+    --color-fg-muted: #56625f;
+    /* 4.56:1 on surface-active, the darkest light surface */
+    --color-fg-disabled: #5e6764;
+    --color-primary: #18302f;
+    --color-primary-hover: #234342;
+    --color-on-primary: #f6e9c8;
+    --color-accent-text: #a4501c;
+    --color-ring: #c4652a;
+    --color-selection: rgb(196 101 42 / 14%);
+    --color-danger: #c62f24;
+    --color-danger-hover: #a8251c;
+    /* 5.5:1 on danger, 7.1:1 on danger-hover */
+    --color-on-danger: #ffffff;
+    --color-warning: #8a5a00;
+    --color-warning-hover: #6f4800;
+    --shadow-popover: 0 12px 32px rgb(16 34 33 / 14%), 0 1px 2px rgb(16 34 33 / 8%);
+    --shadow-composer: 0 6px 24px rgb(16 34 33 / 8%), 0 1px 2px rgb(16 34 33 / 6%);
+    --color-scrim: rgb(16 34 33 / 32%);
+  }
 }
 
 :root {
@@ -33,7 +100,15 @@
   color-scheme: dark;
   background: var(--color-canvas);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+  }
 }
 
 html,
@@ -48,23 +123,53 @@ body {
   overflow: hidden;
 }
 
-* {
-  box-sizing: border-box;
+::selection {
+  background: var(--color-selection);
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-
-/* Tailwind v4 resets buttons to the default cursor; restore the pointer. */
 @layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  /* Tailwind v4 resets buttons to the default cursor; restore the pointer. */
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
     cursor: pointer;
   }
+
+  /* One focus treatment everywhere: a sunset ring that reads on any surface. */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Electron title bar regions */
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
 }
 
 .chat-messages-scrollbar {
@@ -92,56 +197,45 @@ select {
   background-clip: content-box;
 }
 
+/* Composer ------------------------------------------------------------- */
+
 .composer-surface {
   position: relative;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--color-line);
-  border-radius: 28px;
-  background: transparent;
-  transition: border-color 200ms ease;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-composer);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
-.composer-surface:focus-within {
-  border-color: rgb(255 255 255 / 20%);
+/* Typing focus is shown on the whole box, so the textarea needs no ring. */
+.composer-surface:has(textarea:focus-visible) {
+  border-color: var(--color-ring);
+  box-shadow:
+    0 0 0 3px var(--color-selection),
+    var(--shadow-composer);
 }
 
-.composer-glass {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  background: rgb(27 27 27 / 60%);
-  -webkit-backdrop-filter: blur(12px) saturate(115%);
-  backdrop-filter: blur(12px) saturate(115%);
+.composer-surface textarea:focus-visible {
+  outline: none;
 }
 
-.composer-surface > :not(.composer-glass) {
-  position: relative;
-}
+/* File mention menu ---------------------------------------------------- */
 
 .file-mention-menu {
   position: absolute;
   inset-inline: 0;
   bottom: 100%;
   z-index: 40;
-  margin-bottom: 12px;
-  border-radius: 22px;
-  background: transparent;
-  box-shadow: 0 8px 28px rgb(0 0 0 / 18%);
-}
-
-/* Keep backdrop sampling separate from the scrolling foreground's mask. */
-.file-mention-glass {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border: 1px solid rgb(255 255 255 / 6%);
-  border-radius: inherit;
-  background: rgb(27 27 27 / 60%);
-  -webkit-backdrop-filter: blur(12px) saturate(115%);
-  backdrop-filter: blur(12px) saturate(115%);
+  margin-bottom: 8px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 16px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-popover);
 }
 
 .file-mention-scroll {
@@ -150,29 +244,11 @@ select {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scroll-padding-block: 8px 32px;
-  padding: 8px;
+  scroll-padding-block: 6px 32px;
+  padding: 6px;
   border-radius: inherit;
-  background: transparent;
   scrollbar-width: thin;
   scrollbar-color: var(--color-scrollbar) transparent;
-}
-
-.file-mention-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-
-.file-mention-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.file-mention-scroll::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--color-scrollbar);
-}
-
-.file-mention-scroll::-webkit-scrollbar-thumb:hover {
-  background: var(--color-scrollbar-hover);
 }
 
 .file-mention-rows[data-more-below="true"] {
@@ -191,32 +267,26 @@ select {
 .file-mention-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
-  height: 36px;
-  padding: 0 12px;
+  min-height: 36px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: transparent;
   color: var(--color-fg);
-  color-scheme: dark;
   font: 400 13px/20px var(--font-sans);
   text-align: left;
   cursor: pointer;
-  transition: background-color 120ms ease;
 }
 
 .file-mention-row:hover {
-  background: rgb(255 255 255 / 5%);
+  background: var(--color-surface-hover);
 }
 
 .file-mention-row[aria-selected="true"] {
-  background: rgb(52 107 241 / 28%);
-}
-
-.file-mention-row:focus-visible {
-  outline: 2px solid rgb(52 107 241 / 70%);
-  outline-offset: -2px;
+  background: var(--color-selection);
+  box-shadow: inset 2px 0 0 var(--color-ring);
 }
 
 .file-mention-icon {
@@ -229,19 +299,30 @@ select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: 600 10px/1 var(--font-sans);
+  border-radius: 4px;
+  font: 600 9.5px/1 var(--font-mono);
 }
 
+/* Badge text is >=5:1 on its tint over the menu and hovered rows. */
 .file-mention-badge-ts {
-  border-radius: 5px;
-  color: #78baff;
-  background: rgb(72 129 191 / 25%);
+  color: #6fa4e8;
+  background: rgb(63 127 207 / 16%);
 }
 
 .file-mention-badge-js {
-  border-radius: 3px;
-  color: #f1d36d;
-  background: rgb(202 165 51 / 22%);
+  color: #d9b13e;
+  background: rgb(202 165 51 / 18%);
+}
+
+/* Light: >=4.2:1 on the same tints over white and surface-hover. */
+@media (prefers-color-scheme: light) {
+  .file-mention-badge-ts {
+    color: #2a64ad;
+  }
+
+  .file-mention-badge-js {
+    color: #80620a;
+  }
 }
 
 .file-mention-badge-npm {
@@ -273,7 +354,266 @@ select {
 .file-mention-directory {
   flex: 0 9999 auto;
   color: var(--color-fg-muted);
+  font-size: 12px;
 }
+
+/* Assistant prose ------------------------------------------------------ */
+
+.chat-prose {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+.chat-prose > :first-child {
+  margin-top: 0;
+}
+
+.chat-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.chat-prose p,
+.chat-prose ul,
+.chat-prose ol,
+.chat-prose blockquote,
+.chat-prose .table-scroll {
+  margin: 0.75em 0;
+}
+
+.chat-prose h1,
+.chat-prose h2,
+.chat-prose h3,
+.chat-prose h4 {
+  margin: 1.4em 0 0.5em;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.chat-prose h1 {
+  font-size: 20px;
+}
+
+.chat-prose h2 {
+  font-size: 17px;
+}
+
+.chat-prose h3 {
+  font-size: 16px;
+}
+
+.chat-prose h4 {
+  font-size: 15px;
+}
+
+/* Cap the reading measure for running text; code blocks and tables keep the
+   full column so wide content doesn't wrap or scroll sooner than it must
+   (a list item holding one is left uncapped for the same reason). */
+.chat-prose p,
+.chat-prose li:not(:has(.code-block, table)),
+.chat-prose blockquote,
+.chat-prose h1,
+.chat-prose h2,
+.chat-prose h3,
+.chat-prose h4 {
+  max-width: 72ch;
+}
+
+.chat-prose ul,
+.chat-prose ol {
+  padding-left: 1.4em;
+}
+
+.chat-prose ul {
+  list-style: disc;
+}
+
+.chat-prose ol {
+  list-style: decimal;
+}
+
+.chat-prose li {
+  margin: 0.3em 0;
+}
+
+.chat-prose li::marker {
+  color: var(--color-fg-muted);
+}
+
+.chat-prose strong {
+  font-weight: 600;
+}
+
+.chat-prose a {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+.chat-prose a:hover {
+  text-decoration-color: currentColor;
+}
+
+.chat-prose blockquote {
+  padding-left: 14px;
+  border-left: 2px solid var(--color-line-strong);
+  color: var(--color-fg-muted);
+}
+
+.chat-prose hr {
+  margin: 1.5em 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.chat-prose img {
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+.chat-prose :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--color-line);
+  border-radius: 5px;
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+/* Tables keep real table layout; the wrapper scrolls when one is too wide. */
+.chat-prose .table-scroll {
+  overflow-x: auto;
+}
+
+.chat-prose table {
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.chat-prose th,
+.chat-prose td {
+  padding: 6px 12px;
+  border: 1px solid var(--color-line);
+  text-align: left;
+}
+
+.chat-prose th {
+  background: var(--color-surface);
+  font-weight: 600;
+}
+
+.code-block {
+  margin: 1em 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 12px 14px 14px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+/* Syntax colors (rehype-highlight token classes), drawn from the brand:
+   sunset keywords, sea-green strings, amber literals, cream names. Every
+   color is >=5.4:1 on --color-surface, the code block background. */
+.code-block {
+  --hl-keyword: var(--color-accent-text);
+  --hl-string: #8fd1b8;
+  --hl-literal: #e9c46a;
+  --hl-name: var(--color-primary);
+  --hl-type: #9ccbd9;
+  --hl-comment: var(--color-fg-muted);
+  --hl-deletion: var(--color-danger-hover);
+}
+
+@media (prefers-color-scheme: light) {
+  .code-block {
+    --hl-string: #1d6b57;
+    --hl-literal: #8a5a00;
+    --hl-type: #2a5f74;
+    --hl-deletion: var(--color-danger);
+  }
+}
+
+.code-block .hljs-keyword,
+.code-block .hljs-selector-tag,
+.code-block .hljs-doctag,
+.code-block .hljs-meta .hljs-keyword,
+.code-block .hljs-template-tag {
+  color: var(--hl-keyword);
+}
+
+.code-block .hljs-string,
+.code-block .hljs-regexp,
+.code-block .hljs-char.escape_,
+.code-block .hljs-template-variable,
+.code-block .hljs-addition,
+.code-block .hljs-meta .hljs-string {
+  color: var(--hl-string);
+}
+
+.code-block .hljs-number,
+.code-block .hljs-literal,
+.code-block .hljs-symbol,
+.code-block .hljs-bullet,
+.code-block .hljs-variable.constant_ {
+  color: var(--hl-literal);
+}
+
+.code-block .hljs-title,
+.code-block .hljs-title.function_,
+.code-block .hljs-section,
+.code-block .hljs-name,
+.code-block .hljs-selector-id,
+.code-block .hljs-selector-class {
+  color: var(--hl-name);
+}
+
+.code-block .hljs-type,
+.code-block .hljs-built_in,
+.code-block .hljs-title.class_,
+.code-block .hljs-attr,
+.code-block .hljs-attribute,
+.code-block .hljs-property,
+.code-block .hljs-selector-attr,
+.code-block .hljs-selector-pseudo {
+  color: var(--hl-type);
+}
+
+.code-block .hljs-comment,
+.code-block .hljs-quote,
+.code-block .hljs-meta {
+  color: var(--hl-comment);
+}
+
+.code-block .hljs-comment,
+.code-block .hljs-quote {
+  font-style: italic;
+}
+
+.code-block .hljs-deletion {
+  color: var(--hl-deletion);
+}
+
+.code-block .hljs-strong {
+  font-weight: 600;
+}
+
+.code-block .hljs-emphasis {
+  font-style: italic;
+}
+
+/* Shimmer -------------------------------------------------------------- */
 
 @keyframes shimmer-slide {
   from {
@@ -295,7 +635,7 @@ select {
 }
 
 .shimmer-text-muted {
-  color: var(--color-muted-foreground, #737373);
+  color: var(--color-fg-disabled);
 }
 
 .shimmer-overlay {
@@ -335,12 +675,33 @@ select {
 
 .shimmer-overlay > .shimmer-text {
   display: block;
-  color: var(--color-background, #f5f5f5);
+  color: var(--color-fg);
+}
+
+/* Empty state: the Novus sun rises once over the horizon. */
+@keyframes sun-rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.sun-rise {
+  animation: sun-rise 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .shimmer-overlay {
     animation: none;
     opacity: 0;
+  }
+
+  .sun-rise {
+    animation: none;
   }
 }
