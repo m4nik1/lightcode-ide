@@ -6,13 +6,15 @@
   "scripts": {
     "dev": "node --watch --experimental-strip-types index.ts",
     "typecheck": "tsc --project tsconfig.json --noEmit --pretty false",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.include=\"*.ts\" --coverage.include=\"database/*.ts\" --coverage.thresholds.lines=90 --coverage.thresholds.functions=90 --coverage.thresholds.statements=90 --coverage.thresholds.branches=90"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.346",
     "@ff-labs/fff-node": "^0.10.5",
     "@lightcode/codex-protocol": "0.1.0",
     "@trpc/client": "^11.17.0",
@@ -20,6 +22,8 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "typescript": "^6.0.3"
+    "@vitest/coverage-v8": "^4.1.12",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
   }
 }

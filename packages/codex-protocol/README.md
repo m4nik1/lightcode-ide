@@ -197,7 +197,7 @@ to the matching, locally spawned CLI version.
 
 ## Regenerate after a Codex upgrade
 
-The current generated schema targets Codex `0.163.0`.
+The current generated schema targets Codex `0.177.4`.
 The stable schema no longer includes `thread/rollback` or its parameter and
 response types. Personality selection is deprecated upstream.
 
