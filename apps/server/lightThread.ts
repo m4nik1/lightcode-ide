@@ -1,8 +1,11 @@
 import { CodexAppServerClient } from '@lightcode/codex-protocol'
 import type { ThreadStartResponse } from '@lightcode/codex-protocol'
 import type { AIReasoningEffort } from './aiModelConfig.ts'
-import claudeDriver from "./claudeDriver.ts";
-import { type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
+import claudeDriver, {
+  type ClaudeAccessMode,
+  type ClaudeCollaborationMode,
+} from "./claudeDriver.ts";
+import { type Query, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 
 const PLAN_MODE_INSTRUCTIONS = `<collaboration_mode>
 # Collaboration Mode: Plan
@@ -17,13 +20,19 @@ export default class lightThread {
   claudeInstance: claudeDriver;
   thread: null | ThreadStartResponse;
   turnId: null | string;
-  id: null | string;
+  codexThreadId: null | string;
+  claudeSessionId: null | string;
+  activeClaudeQuery: null | Query;
+  activeClaudeAbort: null | AbortController;
   title: string;
-  constructor(codexInstance: CodexAppServerClient,  claudeInstance: claudeDriver) {
+  constructor(codexInstance: CodexAppServerClient, claudeInstance: claudeDriver) {
     this.codexInstance = codexInstance;
     this.claudeInstance = claudeInstance;
     this.thread = null;
-    this.id = null;
+    this.codexThreadId = null;
+    this.claudeSessionId = null;
+    this.activeClaudeQuery = null;
+    this.activeClaudeAbort = null;
     this.turnId = null;
     this.title = "Untitled Thread"
   }
@@ -43,19 +52,26 @@ export default class lightThread {
 
     console.log("Started new thread: ", this.thread)
 
-    this.id = this.thread.thread.id;
+    this.codexThreadId = this.thread.thread.id;
 
     return this;
   }
 
   async stopTurn() {
+    // Cancel an active Claude turn before checking Codex-only state
+    if (this.activeClaudeQuery || this.activeClaudeAbort) {
+      this.activeClaudeAbort?.abort();
+      this.activeClaudeQuery?.close();
+      return;
+    }
+
     // The thread should stop here
-    if(this.thread === null || this.id === null || this.turnId === null || this.codexInstance === null) {
+    if (this.thread === null || this.codexThreadId === null || this.turnId === null || this.codexInstance === null) {
       throw new Error("Thread has not been created or turn has not been started")
     }
 
     const turnInterrupt = await this.codexInstance.interruptTurn({
-      threadId: this.id,
+      threadId: this.codexThreadId,
       turnId: this.turnId
     })
 
@@ -63,7 +79,7 @@ export default class lightThread {
   }
 
   async *sendCodexQueryStream(model: string, thinking: AIReasoningEffort, mode: "plan" | "build", query: string) {
-    if (!this.thread || !this.id) {
+    if (!this.thread || !this.codexThreadId) {
       throw new Error("Thread has not been created")
     }
 
@@ -77,7 +93,7 @@ export default class lightThread {
 
     try {
       for await (const event of this.codexInstance.streamTurn({
-        threadId: this.id,
+        threadId: this.codexThreadId,
         model: model,
         effort: thinking,
         input: [
@@ -100,22 +116,48 @@ export default class lightThread {
     }
   }
 
-  async *sendClaudeQueryStream(model: string, thinking: AIReasoningEffort, query: string, cwd: string) : AsyncGenerator<SDKMessage> {
-    if(this.claudeInstance == null) {
+  async *sendClaudeQueryStream(
+    model: string,
+    thinking: AIReasoningEffort,
+    access: ClaudeAccessMode,
+    mode: ClaudeCollaborationMode,
+    query: string,
+    cwd: string,
+  ): AsyncGenerator<SDKMessage> {
+    if (this.claudeInstance == null) {
       throw new Error("Harness is not available");
     }
 
+    const abortController = new AbortController();
+    const activeQuery = this.claudeInstance.streamTurn(
+      query,
+      this.claudeSessionId,
+      cwd,
+      model,
+      access,
+      mode,
+      abortController,
+    );
+    this.activeClaudeQuery = activeQuery;
+    this.activeClaudeAbort = abortController;
+
     try {
-      for await (const event of this.claudeInstance.streamTurn(query, this.id, cwd, model)) {
+      for await (const event of activeQuery) {
         // Capture Claude's generated session ID on the first turn so later turns resume it
-        if (!this.id && "session_id" in event && event.session_id) {
-          this.id = event.session_id;
+        if (!this.claudeSessionId && "session_id" in event && event.session_id) {
+          this.claudeSessionId = event.session_id;
         }
-        yield event
+        yield event;
       }
-    } catch(err) {
-      console.error("Error in sendClaudeQueryStream: ", err)
-      throw err
+    } catch (err) {
+      if (abortController.signal.aborted) {
+        return;
+      }
+      console.error("Error in sendClaudeQueryStream: ", err);
+      throw err;
+    } finally {
+      this.activeClaudeQuery = null;
+      this.activeClaudeAbort = null;
     }
   }
 

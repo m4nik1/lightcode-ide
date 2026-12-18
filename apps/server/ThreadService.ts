@@ -71,45 +71,38 @@ export class ThreadService {
     let harness: lightHarness | null = null;
 
     try {
+      const isGpt = input.model.model.includes("gpt");
+      const project = getProjectByThreadID(input.threadID);
+
+      if (!project) {
+        throw new Error(`No project found for thread ${input.threadID}`);
+      }
+
       let findThread = this.threads.get(input.threadID);
 
       // Making new thread...
       if (!findThread) {
         console.log("A thread does not exist making a new one...");
-        const project = getProjectByThreadID(input.threadID);
-
-        if (!project) {
-          throw new Error(`No project found for thread ${input.threadID}`);
-        }
-
-        let harness;
-
-        if (input.model.model.includes("gpt")) {
-          // Do something specific for GPT models
-          console.log("we are running a gpt model");
-          harness = this.harnessDriver.codex;
-
-          // Set thread type to harness (type, id)
-          updateThreadType.get("codex", input.threadID);
-        } else if (input.model.model.includes("claude")) {
-          harness = this.harnessDriver.claude;
-          updateThreadType.get("claude", input.threadID);
-        }
 
         findThread = new lightThread(
           this.harnessDriver.codex.getInstance(),
           this.harnessDriver.claude,
         );
 
-        if (input.model.model.includes("gpt")) {
-          findThread = await findThread.createThread(
-            project.path,
-            input.access,
-          );
-        }
-
         this.threads.set(input.threadID, findThread);
         this.recentThreads.push(findThread);
+      }
+
+      // Initialize the selected provider before storing/dispatching so switching
+      // providers on an existing thread works cleanly.
+      if (isGpt) {
+        if (!findThread.thread) {
+          console.log("we are running a gpt model");
+          await findThread.createThread(project.path, input.access);
+        }
+        updateThreadType.get("codex", input.threadID);
+      } else {
+        updateThreadType.get("claude", input.threadID);
       }
 
       // A thread already exists
@@ -126,7 +119,7 @@ export class ThreadService {
       console.log(
         `Sending message to ${input.model.model} with ${input.model.thinking}`,
       );
-      if (input.model.model.includes("gpt")) {
+      if (isGpt) {
         for await (const event of findThread.sendCodexQueryStream(
           input.model.model,
           input.model.thinking,
@@ -156,18 +149,15 @@ export class ThreadService {
       // TODO: Make sure to to give the input.threadID
       // so thread can be stored as that id
       else {
-        const project = getProjectByThreadID(input.threadID);
-        if (!project) {
-          throw new Error(`No project found for thread ${input.threadID}`);
-        }
-
         for await (const event of findThread.sendClaudeQueryStream(
           input.model.model,
           input.model.thinking,
+          input.access,
+          input.mode,
           input.message,
           project.path,
         )) {
-          if (event.subtype === "success") {
+          if (event.type === "result" && event.subtype === "success") {
             storeMessage.get(
               crypto.randomUUID(),
               input.threadID,

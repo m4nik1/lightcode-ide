@@ -23,15 +23,20 @@ export const threadAtom = atomFamily((threadID : string) => {
   threadState.onMount = (set) => {
     if(isLoaded) return;
     isLoaded = true;
-    try {
-      trpcClient.loadMessages.query({ threadID }).then((savedMessages) => {
-        // Don't clobber messages sent before the history finished loading
-        set((s) => (s.messages.length > 0 ? s : { ...s, messages: savedMessages }))
+    trpcClient.loadMessages
+      .query({ threadID })
+      .then((savedMessages) => {
+        // Merge saved history with any optimistic messages sent while loading
+        set((s) => {
+          const savedIds = new Set(savedMessages.map((m) => m.id));
+          const pendingLocal = s.messages.filter((m) => !savedIds.has(m.id));
+          return { ...s, messages: [...savedMessages, ...pendingLocal] };
+        });
       })
-    } catch(e) {
-      isLoaded = false;
-      console.error("There was an error loading the thread")
-    }
+      .catch((e) => {
+        isLoaded = false;
+        console.error("There was an error loading the thread", e);
+      });
   }
 
   return threadState;

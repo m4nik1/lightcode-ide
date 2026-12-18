@@ -21,9 +21,7 @@ export type WorkspaceEntry = {
 };
 
 export function entryPath(entry: FileSearchResult) {
-  return entry.relativePath
-    ? `${entry.relativePath}/${entry.fileName}`
-    : entry.fileName;
+  return entry.relativePath || entry.fileName;
 }
 
 export function entryIcon(entry: FileSearchResult): {

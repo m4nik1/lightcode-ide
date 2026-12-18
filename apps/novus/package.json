@@ -18,7 +18,9 @@
     "publish": "electron-forge publish",
     "build": "electron-forge make",
     "lint": "eslint --ext .ts,.tsx .",
-    "typecheck": "tsc --project tsconfig.json --noEmit --pretty false"
+    "typecheck": "tsc --project tsconfig.json --noEmit --pretty false",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.include=\"src/**/*.ts\" --coverage.include=forge.config.ts --coverage.thresholds.lines=90 --coverage.thresholds.functions=90 --coverage.thresholds.statements=90 --coverage.thresholds.branches=90"
   },
   "keywords": [],
   "author": {
@@ -41,11 +43,13 @@
     "@types/electron-squirrel-startup": "^1.0.2",
     "@typescript-eslint/eslint-plugin": "^5.62.0",
     "@typescript-eslint/parser": "^5.62.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "electron": "45.6.0",
     "eslint": "^8.57.1",
     "eslint-plugin-import": "^2.32.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@lightcode/server": "1.0.0",

@@ -3,6 +3,7 @@
   Also passes thinking traces to the chatView/messages
 */
 
+import { useRef } from "react";
 import { useAIChat } from "./useAIChat";
 import { trpcClient } from "@/utils/trpc";
 import { useThreads } from "./useThreads";
@@ -12,6 +13,7 @@ import { useAtomValue, useStore } from "jotai";
 
 export function useChatSession() {
   const store = useStore();
+  const isPreparingRef = useRef(false);
   const { model, access, setTurn } = useAIChat();
   const { currentThread, setThread, newThread } = useThreads();
 
@@ -22,18 +24,23 @@ export function useChatSession() {
 
   async function sendQuery(value: string, mode: "build" | "plan") {
     const text = value.trim();
-    if (!text) return;
+    if (!text || isPreparingRef.current) return;
 
     // No chat selected yet: start one in the first project instead of dropping the message
     let thread = currentThread;
     if (!thread) {
-      const projects = await queryClient.fetchQuery({
-        queryKey: ["projects"],
-        queryFn: () => trpcClient.getProjects.query(),
-      });
-      const project = projects[0];
-      if (!project) return;
-      thread = await newThread(project.id, project.path);
+      isPreparingRef.current = true;
+      try {
+        const projects = await queryClient.fetchQuery({
+          queryKey: ["projects"],
+          queryFn: () => trpcClient.getProjects.query(),
+        });
+        const project = projects[0];
+        if (!project) return;
+        thread = await newThread(project.id, project.path);
+      } finally {
+        isPreparingRef.current = false;
+      }
     }
 
     const threadID = thread.id;
@@ -66,13 +73,15 @@ export function useChatSession() {
       let markedRunning = false;
 
       // Check that if the model is codex if not then claude
-      if(model.model.includes("gpt")) {
+      if (model.model.includes("gpt")) {
         for await (const chunk of streamChat) {
           // The server has marked the thread running by the first event
           if (!markedRunning) {
             markedRunning = true;
             void queryClient.invalidateQueries({ queryKey: ["threads"] });
           }
+
+          if (!("method" in chunk)) continue;
 
           if (chunk.method == "item/agentMessage/delta") {
             const responseText = chunk.params.delta;
@@ -100,8 +109,10 @@ export function useChatSession() {
       } else {
         for await (const chunk of streamChat) {
           if (
+            "type" in chunk &&
             chunk.type === "stream_event" &&
-            chunk.event.type === "content_block_delta"
+            chunk.event.type === "content_block_delta" &&
+            chunk.event.delta
           ) {
             if (chunk.event.delta.type === "text_delta") {
               const responseText = chunk.event.delta.text;
