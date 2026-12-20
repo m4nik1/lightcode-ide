@@ -27,17 +27,28 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "web": "npm run dev -w @novus/web",
     "web:build": "npm run build -w @novus/web",
-    "web:preview": "npm run preview -w @novus/web"
+    "web:preview": "npm run preview -w @novus/web",
+    "test": "npm run test --workspaces --if-present",
+    "coverage": "npm run coverage --workspaces --if-present",
+    "test:e2e": "playwright test"
   },
   "allowScripts": {
     "electron@41.1.1": true,
+    "electron@45.4.1": true,
+    "electron@45.6.0": true,
     "electron-winstaller@5.4.0": true,
     "esbuild@0.21.5": true
   },
+  "overrides": {
+    "tar": "^8.1.0"
+  },
   "dependencies": {
-    "@openai/codex": "0.163.0",
+    "@openai/codex": "0.177.4",
     "jotai": "^3.0.1",
     "jotai-family": "^1.1.0",
     "shadcn": "^4.12.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

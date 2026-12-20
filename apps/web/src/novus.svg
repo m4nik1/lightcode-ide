@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024">
+  <title>Novus</title>
+  <defs>
+    <linearGradient id="ink" x2=".25" y2="1">
+      <stop stop-color="#18302f"/>
+      <stop offset="1" stop-color="#091515"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#ink)" stroke="#324443" stroke-width="2"
+    d="M82 9H174C228 9 247 28 247 82V174C247 228 228 247 174 247H82C28 247 9 228 9 174V82C9 28 28 9 82 9Z"/>
+  <g fill="#f6e9c8">
+    <circle cx="141" cy="110" r="10" fill="#e79b65"/>
+    <!-- The occluding disc sits slightly to the right of the sun. -->
+    <path d="M48 133A80 80 0 1 1 208 133H201C211 91 177 62 142 64C104 66 77 95 80 133Z"/>
+    <path d="M33 133L82 129L117 133L75 137Z
+             M168 133L202 130L224 133L201 136Z
+             M42 144L91 140L112 144L79 149Z
+             M174 144L199 140L215 144L190 148Z
+             M55 155L91 151L127 155L81 160Z
+             M160 155L192 151L209 155L181 159Z
+             M59 166L107 162L140 166L99 171Z
+             M151 166L188 162L200 166L176 170Z
+             M69 177L126 173L192 177L129 182Z
+             M82 188L140 184L181 188L121 192Z
+             M98 198L130 195L160 198L124 201Z
+             M113 207L141 205L150 207L127 209Z"/>
+  </g>
+</svg>

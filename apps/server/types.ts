@@ -1,4 +1,6 @@
 import { FileFinder } from "@ff-labs/fff-node";
+import codexDriver from "./codexDriver.ts";
+import claudeDriver from "./claudeDriver.ts";
 
 export interface fileItem {
   relativePath: string;
@@ -8,3 +10,8 @@ export interface fileItem {
 export interface fffInstance {
   [key: string] : FileFinder
 }
+
+export type lightHarness = {
+  codex: codexDriver;
+  claude: claudeDriver;
+};

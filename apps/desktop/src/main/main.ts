@@ -31,7 +31,7 @@ const createWindow = () => {
     autoHideMenuBar: true,
     ...(isMac ? { titleBarStyle: 'hidden' } : { frame: false }),
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
 
@@ -56,7 +56,7 @@ function createAIWindow() {
     autoHideMenuBar: true,
     ...(isMac ? { titleBarStyle: 'hidden' } : { frame: false }),
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
 

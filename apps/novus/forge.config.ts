@@ -7,8 +7,9 @@ import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
+import os from 'node:os';
 import path from 'node:path';
-import { existsSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 
 // The Codex CLI is a native binary that cannot be executed from inside
 // app.asar, so it is copied into the app's Resources directory instead.
@@ -42,18 +43,82 @@ if (!codexVendorDir) {
   );
 }
 
+const icon = path.resolve(__dirname, 'assets/novus');
+const linuxOptions = { options: { name: 'novus', bin: 'novus', icon: icon + '.png' } };
+
+// Vite leaves native/FFI modules external in main.cjs, and plugin-vite strips
+// node_modules from app.asar. Stage these packages so Forge copies them into
+// Contents/Resources/node_modules (next to app.asar, where Node's require()
+// finds them and dlopen can load the unpacked .node/.dylib binaries).
+const stagedNodeModulesDir = path.join(os.tmpdir(), 'novus-external-resources', 'node_modules');
+
+function findNodeModuleDir(pkgName: string): string | undefined {
+  const candidates = [
+    path.resolve(__dirname, 'node_modules', pkgName),
+    path.resolve(__dirname, '../../node_modules', pkgName),
+  ];
+  return candidates.find((candidate) => existsSync(candidate));
+}
+
+function findScopedPackages(scope: string, prefix: string): string[] {
+  const scopeDirs = [
+    path.resolve(__dirname, 'node_modules', scope),
+    path.resolve(__dirname, '../../node_modules', scope),
+  ];
+  const found = new Set<string>();
+  for (const dir of scopeDirs) {
+    if (!existsSync(dir)) continue;
+    for (const entry of readdirSync(dir)) {
+      if (entry.startsWith(prefix)) {
+        found.add(`${scope}/${entry}`);
+      }
+    }
+  }
+  return [...found];
+}
+
+function stageExternalNodeModules() {
+  rmSync(stagedNodeModulesDir, { recursive: true, force: true });
+  mkdirSync(stagedNodeModulesDir, { recursive: true });
+
+  const packagesToStage = [
+    '@ff-labs/fff-node',
+    'ffi-rs',
+    ...findScopedPackages('@ff-labs', 'fff-bin-'),
+    ...findScopedPackages('@yuuang', 'ffi-rs-'),
+  ];
+
+  for (const pkgName of packagesToStage) {
+    const src = findNodeModuleDir(pkgName);
+    if (!src) {
+      throw new Error(
+        `External native package '${pkgName}' not found in node_modules. Run 'npm install' first.`,
+      );
+    }
+    const dest = path.join(stagedNodeModulesDir, pkgName);
+    mkdirSync(path.dirname(dest), { recursive: true });
+    cpSync(src, dest, { recursive: true, dereference: true });
+  }
+}
+
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    extraResource: [codexVendorDir],
+    icon,
+    extraResource: [codexVendorDir, icon + '.png', stagedNodeModulesDir],
+  },
+  hooks: {
+    prePackage: async () => {
+      stageExternalNodeModules();
+    },
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({}),
+    new MakerSquirrel({ setupIcon: icon + '.ico' }),
     new MakerZIP({}, ['darwin']),
-    new MakerDMG({}, ['darwin']),
-    new MakerRpm({}),
-    new MakerDeb({}),
+    new MakerDMG({ icon: icon + '.icns' }, ['darwin']),
+    new MakerRpm(linuxOptions),
+    new MakerDeb(linuxOptions),
   ],
   plugins: [
     new VitePlugin({

@@ -1,9 +1,10 @@
 {
   "name": "@novus/app",
   "productName": "novus",
+  "desktopName": "novus.desktop",
   "version": "1.0.0-alpha-4",
   "description": "AI window for Lightcode",
-  "main": ".vite/build/main.js",
+  "main": ".vite/build/main.cjs",
   "private": true,
   "scripts": {
     "start": "electron-forge start",
@@ -12,12 +13,14 @@
     "dev:no-server": "electron-forge start -- --no-server",
     "package": "electron-forge package",
     "make": "electron-forge make",
-    "make:dmg": "electron-forge make --platform=darwin --targets=@electron-forge/maker-dmg",
-    "build-dmg": "electron-forge make --platform=darwin --targets=@electron-forge/maker-dmg",
+    "make:dmg": "electron-forge make --platform=darwin --targets=dmg",
+    "build-dmg": "electron-forge make --platform=darwin --targets=dmg",
     "publish": "electron-forge publish",
     "build": "electron-forge make",
     "lint": "eslint --ext .ts,.tsx .",
-    "typecheck": "tsc --project tsconfig.json --noEmit --pretty false"
+    "typecheck": "tsc --project tsconfig.json --noEmit --pretty false",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage --coverage.include=\"src/**/*.ts\" --coverage.include=forge.config.ts --coverage.thresholds.lines=90 --coverage.thresholds.functions=90 --coverage.thresholds.statements=90 --coverage.thresholds.branches=90"
   },
   "keywords": [],
   "author": {
@@ -26,29 +29,31 @@
   },
   "license": "MIT",
   "devDependencies": {
-    "@electron-forge/cli": "^7.11.2",
-    "@electron-forge/maker-deb": "^7.11.2",
-    "@electron-forge/maker-dmg": "^7.11.2",
-    "@electron-forge/maker-rpm": "^7.11.2",
-    "@electron-forge/maker-squirrel": "^7.11.2",
-    "@electron-forge/maker-zip": "^7.11.2",
-    "@electron-forge/plugin-auto-unpack-natives": "^7.11.2",
-    "@electron-forge/plugin-fuses": "^7.11.2",
-    "@electron-forge/plugin-vite": "^7.11.2",
+    "@electron-forge/cli": "^8.0.1",
+    "@electron-forge/maker-deb": "^8.0.1",
+    "@electron-forge/maker-dmg": "^8.0.1",
+    "@electron-forge/maker-rpm": "^8.0.1",
+    "@electron-forge/maker-squirrel": "^8.0.1",
+    "@electron-forge/maker-zip": "^8.0.1",
+    "@electron-forge/plugin-auto-unpack-natives": "^8.0.1",
+    "@electron-forge/plugin-fuses": "^8.0.1",
+    "@electron-forge/plugin-vite": "^8.0.1",
     "@electron/fuses": "^1.8.0",
+    "@novus/web": "1.0.0-alpha-3",
     "@types/electron-squirrel-startup": "^1.0.2",
     "@typescript-eslint/eslint-plugin": "^5.62.0",
     "@typescript-eslint/parser": "^5.62.0",
-    "electron": "43.3.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "electron": "45.6.0",
     "eslint": "^8.57.1",
     "eslint-plugin-import": "^2.32.0",
     "typescript": "^6.0.3",
-    "vite": "^5.4.21",
-    "@novus/web": "1.0.0-alpha-3"
+    "vite": "^8.4.1",
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@lightcode/server": "1.0.0",
-    "@openai/codex": "0.163.0",
+    "@openai/codex": "0.177.4",
     "electron-squirrel-startup": "^1.0.1"
   }
 }

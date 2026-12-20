@@ -6,6 +6,8 @@ import { startServer, stopServer } from '../../server/index.ts';
 
 const isMac = process.platform === 'darwin';
 
+if (process.platform === 'linux') app.commandLine.appendSwitch('class', 'novus');
+
 if (
   process.platform === 'linux' &&
   (process.env.XDG_SESSION_TYPE === 'wayland' || process.env.WAYLAND_DISPLAY)
@@ -29,14 +31,20 @@ function updateServerStatus(status: string) {
 }
 
 const createWindow = () => {
-  // Create the browser window.
+  const icon = app.isPackaged
+    ? path.join(process.resourcesPath, 'novus.png')
+    : path.join(app.getAppPath(), 'assets', 'novus.png');
+
+  if (isMac && !app.isPackaged) app.dock?.setIcon(icon);
+
   mainWindow = new BrowserWindow({
+    icon,
     width: 1500,
     height: 1000,
     autoHideMenuBar: true,
     ...(isMac ? { titleBarStyle: 'hidden' } : { frame: false }),
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
 
