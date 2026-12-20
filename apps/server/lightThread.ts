@@ -1,11 +1,11 @@
-import { CodexAppServerClient } from '@lightcode/codex-protocol'
-import type { ThreadStartResponse } from '@lightcode/codex-protocol'
-import type { AIReasoningEffort } from './aiModelConfig.ts'
+import { CodexAppServerClient } from "@lightcode/codex-protocol";
+import type { ThreadStartResponse } from "@lightcode/codex-protocol";
+import type { AIReasoningEffort } from "./aiModelConfig.ts";
 import claudeDriver, {
   type ClaudeAccessMode,
   type ClaudeCollaborationMode,
 } from "./claudeDriver.ts";
-import { type Query, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
+import { type Query, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 
 const PLAN_MODE_INSTRUCTIONS = `<collaboration_mode>
 # Collaboration Mode: Plan
@@ -25,19 +25,27 @@ export default class lightThread {
   activeClaudeQuery: null | Query;
   activeClaudeAbort: null | AbortController;
   title: string;
-  constructor(codexInstance: CodexAppServerClient, claudeInstance: claudeDriver) {
+  constructor(
+    codexInstance: CodexAppServerClient,
+    claudeInstance: claudeDriver,
+  ) {
     this.codexInstance = codexInstance;
     this.claudeInstance = claudeInstance;
+
+    // TODO: Fix these damn null variables
     this.thread = null;
     this.codexThreadId = null;
     this.claudeSessionId = null;
     this.activeClaudeQuery = null;
     this.activeClaudeAbort = null;
     this.turnId = null;
-    this.title = "Untitled Thread"
+    this.title = "Untitled Thread";
   }
 
-  async createThread(path: string, access: "read-only" | "workspace-write" | "danger-full-access") {
+  async createThread(
+    path: string,
+    access: "read-only" | "workspace-write" | "danger-full-access",
+  ) {
     const codexInstance = this.codexInstance;
     if (codexInstance === null) {
       throw new Error("Harness is not available");
@@ -47,10 +55,10 @@ export default class lightThread {
     this.thread = await codexInstance.startThread({
       cwd: path,
       sandbox: access,
-      approvalPolicy: 'never',
+      approvalPolicy: "never",
     });
 
-    console.log("Started new thread: ", this.thread)
+    console.log("Started new thread: ", this.thread);
 
     this.codexThreadId = this.thread.thread.id;
 
@@ -66,30 +74,41 @@ export default class lightThread {
     }
 
     // The thread should stop here
-    if (this.thread === null || this.codexThreadId === null || this.turnId === null || this.codexInstance === null) {
-      throw new Error("Thread has not been created or turn has not been started")
+    if (
+      this.thread === null ||
+      this.codexThreadId === null ||
+      this.turnId === null ||
+      this.codexInstance === null
+    ) {
+      throw new Error(
+        "Thread has not been created or turn has not been started",
+      );
     }
 
     const turnInterrupt = await this.codexInstance.interruptTurn({
       threadId: this.codexThreadId,
-      turnId: this.turnId
-    })
+      turnId: this.turnId,
+    });
 
-    console.log("Turn interrupted: ", turnInterrupt)
+    console.log("Turn interrupted: ", turnInterrupt);
   }
 
-  async *sendCodexQueryStream(model: string, thinking: AIReasoningEffort, mode: "plan" | "build", query: string) {
+  async *sendCodexQueryStream(
+    model: string,
+    thinking: AIReasoningEffort,
+    mode: "plan" | "build",
+    query: string,
+  ) {
     if (!this.thread || !this.codexThreadId) {
-      throw new Error("Thread has not been created")
+      throw new Error("Thread has not been created");
     }
 
-    if(this.codexInstance == null) {
+    if (this.codexInstance == null) {
       throw new Error("Harness is not available");
     }
 
     // Legacy: will be removed in the future
-    const modeInstructions = mode === "plan"
-      ? PLAN_MODE_INSTRUCTIONS : ""
+    const modeInstructions = mode === "plan" ? PLAN_MODE_INSTRUCTIONS : "";
 
     try {
       for await (const event of this.codexInstance.streamTurn({
@@ -108,7 +127,7 @@ export default class lightThread {
         if (event.method == "turn/started") {
           this.turnId = event.params.turn.id;
         }
-        console.log(event)
+        console.log(event);
         yield event;
       }
     } finally {
@@ -144,7 +163,11 @@ export default class lightThread {
     try {
       for await (const event of activeQuery) {
         // Capture Claude's generated session ID on the first turn so later turns resume it
-        if (!this.claudeSessionId && "session_id" in event && event.session_id) {
+        if (
+          !this.claudeSessionId &&
+          "session_id" in event &&
+          event.session_id
+        ) {
           this.claudeSessionId = event.session_id;
         }
         yield event;
@@ -162,6 +185,6 @@ export default class lightThread {
   }
 
   getInstance() {
-    return this.codexInstance
+    return this.codexInstance;
   }
 }

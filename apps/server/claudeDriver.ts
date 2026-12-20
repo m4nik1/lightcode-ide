@@ -51,7 +51,8 @@ export default class claudeDriver {
     const isReadOnly = mode === "plan" || access === "read-only";
     const permissionOptions = isReadOnly
       ? {
-          permissionMode: mode === "plan" ? ("plan" as const) : ("dontAsk" as const),
+          permissionMode:
+            mode === "plan" ? ("plan" as const) : ("dontAsk" as const),
           disallowedTools: READ_ONLY_DISALLOWED_TOOLS,
         }
       : access === "danger-full-access"
@@ -66,6 +67,7 @@ export default class claudeDriver {
     return {
       cwd: cwdPath,
       // Omit override when discovery fails so the SDK can resolve its bundled binary
+      // TODO: Remove the ... objects that append stuff to this
       ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
       // First turn lets Claude create a session; later turns resume it
       ...(sessionId ? { resume: sessionId } : {}),
