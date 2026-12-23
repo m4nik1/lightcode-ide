@@ -192,6 +192,9 @@ export class ThreadService {
           yield event;
         }
       } else {
+        // Held until the turn ends, like Codex above: a stop can still land
+        // after Claude reports its result, and a stopped turn saves no reply.
+        let finalAnswer = "";
         for await (const event of findThread.sendClaudeQueryStream(
           input.model.model,
           input.model.thinking,
@@ -207,7 +210,14 @@ export class ThreadService {
             event.subtype === "success" &&
             !event.is_error
           ) {
-            saveReply(event.result);
+            finalAnswer = event.result;
+          }
+          if (
+            event.type === "turn_end" &&
+            event.status === "completed" &&
+            finalAnswer
+          ) {
+            saveReply(finalAnswer);
           }
           console.log("claude event: ", event);
           yield event;

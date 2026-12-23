@@ -155,6 +155,7 @@ it("dispatches the Claude prompt and resume options to the SDK", () => {
       "model",
       "read-only",
       "build",
+      "low",
     ),
   ).toBe(stream);
   expect(mocks.query).toHaveBeenCalledWith({
@@ -203,19 +204,15 @@ it("reports native indexing and search errors", async () => {
   );
 });
 
-it("rejects unavailable providers and uninitialized Codex streams", async () => {
+it("rejects turns when a provider is unavailable", async () => {
   const { default: LightThread } = await import("../lightThread.ts");
   const thread = new LightThread(null!, null!);
   expect(thread.getInstance()).toBeNull();
-  await expect(thread.createThread("/repo", "read-only")).rejects.toThrow(
-    "Harness is not available",
-  );
-  const codex = () =>
-    thread.sendCodexQueryStream("model", "low", "build", "hi").next();
-  await expect(codex()).rejects.toThrow("Thread has not been created");
-  thread.thread = { thread: { id: "id" } } as NonNullable<typeof thread.thread>;
-  thread.codexThreadId = "id";
-  await expect(codex()).rejects.toThrow("Harness is not available");
+  await expect(
+    thread
+      .sendCodexQueryStream("model", "low", "build", "hi", "read-only", "/repo")
+      .next(),
+  ).rejects.toThrow("Harness is not available");
   await expect(
     thread
       .sendClaudeQueryStream("model", "low", "read-only", "plan", "hi", "/repo")
