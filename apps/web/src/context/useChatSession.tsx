@@ -3,6 +3,7 @@
   Also passes thinking traces to the chatView/messages
 */
 
+import { useRef } from "react";
 import { useAIChat } from "./useAIChat";
 import { trpcClient } from "@/utils/trpc";
 import { useThreads } from "./useThreads";
@@ -30,6 +31,8 @@ const REPLY_FAILED = "The model couldn't finish this reply. Try again.";
 const NO_PROJECT = "Add a project folder to start a chat.";
 const CHAT_START_FAILED =
   "Couldn't start a chat. Check that the Novus server is running.";
+
+const CHAT_STARTING = "Your chat is still starting. Try again in a moment.";
 
 // Longest provider error shown under a failed reply; the full text is logged.
 const PROVIDER_ERROR_MAX = 160;
@@ -111,6 +114,8 @@ function settleReply(
 
 export function useChatSession() {
   const store = useStore();
+  // A first chat is being created, so a second send can't create another.
+  const isPreparingRef = useRef(false);
   const { model, access, startTurn, endTurn, isTurning, isTurningElsewhere } =
     useAIChat();
   const { currentThread, setThread, newThread } = useThreads();
@@ -145,28 +150,27 @@ export function useChatSession() {
   ): Promise<void> {
     const text = value.trim();
     if (!text) return;
+    // Rejects rather than returning, so the composer gives the draft back.
+    if (isPreparingRef.current) throw new Error(CHAT_STARTING);
 
     // No chat selected yet: start one in the first project instead of dropping the message
     let thread = currentThread;
     if (!thread) {
-      let project: { id: string; path: string } | undefined;
+      isPreparingRef.current = true;
       try {
         const projects = await queryClient.fetchQuery({
           queryKey: ["projects"],
           queryFn: () => trpcClient.getProjects.query(),
         });
-        project = projects[0];
-      } catch (cause) {
-        console.error("Couldn't load projects", cause);
-        throw new Error(CHAT_START_FAILED);
-      }
-      if (!project?.path) throw new Error(NO_PROJECT);
-
-      try {
+        const project = projects[0];
+        if (!project?.path) throw new Error(NO_PROJECT);
         thread = await newThread(project.id, project.path);
       } catch (cause) {
+        if (cause instanceof Error && cause.message === NO_PROJECT) throw cause;
         console.error("Couldn't create the chat", cause);
         throw new Error(CHAT_START_FAILED);
+      } finally {
+        isPreparingRef.current = false;
       }
     }
 

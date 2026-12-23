@@ -195,9 +195,10 @@ export class ThreadService {
         for await (const event of findThread.sendClaudeQueryStream(
           input.model.model,
           input.model.thinking,
+          input.access,
+          input.mode,
           input.message,
           project.path,
-          input.access,
         )) {
           // Only a successful result is the reply; error results settle the
           // turn as failed through the turn_end event instead

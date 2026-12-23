@@ -1,7 +1,7 @@
 import { CodexAppServerClient } from '@lightcode/codex-protocol'
 import type { AIReasoningEffort } from './aiModelConfig.ts'
-import claudeDriver, { type AccessMode } from "./claudeDriver.ts";
-import type { SDKMessage, SDKResultMessage } from '@anthropic-ai/claude-agent-sdk';
+import claudeDriver, { type AccessMode, type CollaborationMode } from "./claudeDriver.ts";
+import type { Query, SDKMessage, SDKResultMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { ServerNotification, TurnStartParams } from '@lightcode/codex-protocol';
 
 type SandboxPolicy = NonNullable<TurnStartParams["sandboxPolicy"]>;
@@ -80,7 +80,9 @@ export default class lightThread {
   /** The Claude session for this chat, once a Claude model has been used. */
   claudeSessionID: string | null = null;
   title: string;
+  /** The running Claude turn, so stopTurn can cancel it. */
   claudeAbort: AbortController | null = null;
+  claudeQuery: Query | null = null;
   constructor(codexInstance: CodexAppServerClient,  claudeInstance: claudeDriver) {
     this.codexInstance = codexInstance;
     this.claudeInstance = claudeInstance;
@@ -99,7 +101,7 @@ export default class lightThread {
     const started = await this.codexInstance.startThread({
       cwd: path,
       sandbox: access,
-      approvalPolicy: 'never',
+      approvalPolicy: "never",
     });
 
     console.log("Started new thread: ", started)
@@ -112,6 +114,7 @@ export default class lightThread {
     // A Claude turn stops by aborting its query
     if (this.claudeAbort) {
       this.claudeAbort.abort();
+      this.claudeQuery?.close();
       return;
     }
 
@@ -124,7 +127,7 @@ export default class lightThread {
       turnId: this.turnId
     })
 
-    console.log("Turn interrupted: ", turnInterrupt)
+    console.log("Turn interrupted: ", turnInterrupt);
   }
 
   async *sendCodexQueryStream(
@@ -142,8 +145,7 @@ export default class lightThread {
     const threadId = await this.ensureCodexThread(cwd, access);
 
     // Legacy: will be removed in the future
-    const modeInstructions = mode === "plan"
-      ? PLAN_MODE_INSTRUCTIONS : ""
+    const modeInstructions = mode === "plan" ? PLAN_MODE_INSTRUCTIONS : "";
 
     let end: TurnEnd | null = null;
     // A non-retried error notification, in case the completed turn omits it
@@ -194,9 +196,10 @@ export default class lightThread {
   async *sendClaudeQueryStream(
     model: string,
     thinking: AIReasoningEffort,
+    access: AccessMode,
+    mode: CollaborationMode,
     query: string,
     cwd: string,
-    access: AccessMode,
   ) : AsyncGenerator<SDKMessage | TurnEnd> {
     if(this.claudeInstance == null) {
       throw new Error("Harness is not available");
@@ -208,7 +211,17 @@ export default class lightThread {
     try {
       // No session yet (a new chat, or one that has only used GPT so far)
       // lets Claude start one; later turns resume it
-      for await (const event of this.claudeInstance.streamTurn(query, this.claudeSessionID, cwd, model, access, thinking, abort)) {
+      this.claudeQuery = this.claudeInstance.streamTurn(
+        query,
+        this.claudeSessionID,
+        cwd,
+        model,
+        access,
+        mode,
+        thinking,
+        abort,
+      );
+      for await (const event of this.claudeQuery) {
         // Capture Claude's generated session ID on the first turn so later turns resume it
         if (!this.claudeSessionID && "session_id" in event && event.session_id) {
           this.claudeSessionID = event.session_id;
@@ -216,7 +229,7 @@ export default class lightThread {
         if (event.type === "result") {
           end = claudeTurnEnd(event);
         }
-        yield event
+        yield event;
       }
     } catch(err) {
       // Stopping on purpose ends the stream quietly
@@ -226,6 +239,7 @@ export default class lightThread {
       }
     } finally {
       this.claudeAbort = null;
+      this.claudeQuery = null;
     }
 
     // A stop wins over whatever the aborted query reported last
@@ -238,6 +252,6 @@ export default class lightThread {
   }
 
   getInstance() {
-    return this.codexInstance
+    return this.codexInstance;
   }
 }

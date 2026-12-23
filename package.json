@@ -27,7 +27,10 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "web": "npm run dev -w @novus/web",
     "web:build": "npm run build -w @novus/web",
-    "web:preview": "npm run preview -w @novus/web"
+    "web:preview": "npm run preview -w @novus/web",
+    "test": "npm run test --workspaces --if-present",
+    "coverage": "npm run coverage --workspaces --if-present",
+    "test:e2e": "playwright test"
   },
   "allowScripts": {
     "electron@41.1.1": true,
@@ -44,5 +47,8 @@
     "jotai": "^3.0.1",
     "jotai-family": "^1.1.0",
     "shadcn": "^4.12.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

@@ -5,11 +5,12 @@ import {
   query,
   type CanUseTool,
   type Options,
+  type Query,
 } from "@anthropic-ai/claude-agent-sdk";
 
 // Prefer the user's installed CLI. Search PATH plus common install folders,
 // since GUI-launched Electron apps often get a minimal PATH.
-function findClaudeExecutable(): string {
+function findClaudeExecutable(): string | undefined {
   if (process.env.CLAUDE_CODE_PATH) return process.env.CLAUDE_CODE_PATH;
 
   const bin = process.platform === "win32" ? "claude.exe" : "claude";
@@ -24,13 +25,15 @@ function findClaudeExecutable(): string {
     .map((dir) => path.join(dir, bin))
     .find((p) => fs.statSync(p, { throwIfNoEntry: false })?.isFile());
 
-  return found ?? "claude";
+  return found;
 }
 
 export type AccessMode = "read-only" | "workspace-write" | "danger-full-access";
+export type CollaborationMode = "build" | "plan";
 
 const READ_TOOLS = ["Read", "Glob", "Grep"];
 const EDIT_TOOLS = ["Edit", "MultiEdit", "Write", "NotebookEdit"];
+const SHELL_TOOLS = ["Bash", "PowerShell"];
 
 // The composer's reasoning setting maps 1:1 onto the SDK's `effort` levels,
 // which steer adaptive thinking depth (low ≈ minimal, high ≈ deep).
@@ -96,13 +99,21 @@ function projectOnlyEdits(projectRoot: string): CanUseTool {
 // user picked is what the agent can actually do on this turn. `tools` is the
 // restriction (the model only sees these built-ins); `allowedTools` merely
 // auto-approves, and `disallowedTools` is kept as a belt-and-braces deny list.
-function accessOptions(access: AccessMode, projectRoot: string): Partial<Options> {
+// Plan mode is read-only whatever the access setting.
+function accessOptions(
+  access: AccessMode,
+  mode: CollaborationMode,
+  projectRoot: string,
+): Partial<Options> {
+  if (mode === "plan") {
+    return { ...accessOptions("read-only", "build", projectRoot), permissionMode: "plan" };
+  }
   switch (access) {
     case "read-only":
       return {
         tools: READ_TOOLS,
         allowedTools: READ_TOOLS,
-        disallowedTools: [...EDIT_TOOLS, "Bash"],
+        disallowedTools: [...EDIT_TOOLS, ...SHELL_TOOLS],
         // Anything not pre-approved is denied instead of prompting
         permissionMode: "dontAsk",
       };
@@ -110,7 +121,7 @@ function accessOptions(access: AccessMode, projectRoot: string): Partial<Options
       return {
         tools: [...READ_TOOLS, ...EDIT_TOOLS],
         allowedTools: READ_TOOLS,
-        disallowedTools: ["Bash"],
+        disallowedTools: SHELL_TOOLS,
         permissionMode: "acceptEdits",
         canUseTool: projectOnlyEdits(projectRoot),
       };
@@ -129,15 +140,19 @@ export default class claudeDriver {
     cwdPath: string,
     sessionId: string | null,
     access: AccessMode,
+    mode: CollaborationMode,
     effort: ClaudeEffort,
     abortController?: AbortController,
   ): Options {
+    const executable = findClaudeExecutable();
     return {
       cwd: cwdPath,
+      // Omit override when discovery fails so the SDK can resolve its bundled binary
+      // TODO: Remove the ... objects that append stuff to this
+      ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
       // First turn lets Claude create a session; later turns resume it
-      pathToClaudeCodeExecutable: findClaudeExecutable(),
       ...(sessionId ? { resume: sessionId } : {}),
-      ...accessOptions(access, cwdPath),
+      ...accessOptions(access, mode, cwdPath),
       ...(abortController ? { abortController } : {}),
       model: model,
       effort,
@@ -151,9 +166,10 @@ export default class claudeDriver {
     path: string,
     model: string,
     access: AccessMode,
+    mode: CollaborationMode,
     effort: ClaudeEffort,
     abortController?: AbortController,
-  ) {
+  ): Query {
     return query({
       prompt,
       options: this.buildClaudeOptions(
@@ -161,6 +177,7 @@ export default class claudeDriver {
         path,
         sessionId,
         access,
+        mode,
         effort,
         abortController,
       ),

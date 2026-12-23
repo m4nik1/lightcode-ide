@@ -36,9 +36,32 @@ export type DirectoryListing = {
   directories: { name: string; path: string }[];
 };
 
-type AIEvent =
+type CodexEvent =
   | { method: "item/agentMessage/delta"; params: { delta: string } }
   | { method: "turn/completed" };
+
+type ClaudeStreamDelta =
+  | { type: "text_delta"; text: string }
+  | { type: "thinking_delta" | "input_json_delta" };
+
+type ClaudeEvent =
+  | {
+      type: "stream_event";
+      event: {
+        type: string;
+        delta?: ClaudeStreamDelta;
+      };
+    }
+  | {
+      type: "result";
+      subtype: string;
+      is_error?: boolean;
+      result?: string;
+      errors?: string[];
+    }
+  | { type: "assistant" | "system" | "user" };
+
+type AIEvent = CodexEvent | ClaudeEvent;
 
 type Router = {
   getProjects: { query: () => Promise<ProjectRow[]> };
