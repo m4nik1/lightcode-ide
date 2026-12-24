@@ -53,7 +53,7 @@
   },
   "dependencies": {
     "@lightcode/server": "1.0.0",
-    "@openai/codex": "0.177.4",
+    "@openai/codex": "0.180.0",
     "electron-squirrel-startup": "^1.0.1"
   }
 }
