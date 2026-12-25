@@ -14,6 +14,10 @@ const shell = vi.hoisted(() => ({
   expose: vi.fn(),
   startServer: vi.fn(),
   stopServer: vi.fn(),
+  external: vi.fn(),
+  overlay: vi.fn(),
+  windowOpen: vi.fn(),
+  theme: { shouldUseDarkColors: false, on: vi.fn() },
   handlers: new Map<string, (...args: any[]) => any>(),
   packaged: false,
   squirrel: false,
@@ -39,12 +43,19 @@ vi.mock("electron", () => ({
     static getAllWindows() {
       return [];
     }
-    webContents = { send: shell.send };
+    webContents = {
+      send: shell.send,
+      setWindowOpenHandler: shell.windowOpen,
+    };
+    isDestroyed = () => false;
+    setTitleBarOverlay = shell.overlay;
     loadURL = shell.url;
     loadFile = shell.file;
   },
   ipcMain: { handle: shell.handlers.set.bind(shell.handlers) },
   dialog: { showOpenDialog: shell.open },
+  nativeTheme: shell.theme,
+  shell: { openExternal: shell.external },
   contextBridge: { exposeInMainWorld: shell.expose },
   ipcRenderer: { invoke: shell.invoke },
 }));
@@ -75,6 +86,7 @@ beforeEach(() => {
   shell.handlers.clear();
   shell.packaged = false;
   shell.squirrel = false;
+  shell.theme.shouldUseDarkColors = false;
   shell.stopServer.mockResolvedValue(undefined);
   vi.stubEnv("LIGHTCODE_CODEX_PATH", "/dev/codex");
   vi.stubGlobal("MAIN_WINDOW_VITE_DEV_SERVER_URL", "http://localhost:5173");
@@ -156,6 +168,36 @@ it.each([false, true])(
     expect(error).toHaveBeenCalledTimes(fail ? 2 : 0);
   },
 );
+
+it("opens web and mail links in the system browser and blocks everything else", async () => {
+  await import("../src/main");
+  await fire("ready");
+  const open = shell.windowOpen.mock.calls[0][0];
+  for (const url of ["https://example.com", "mailto:a@example.com"]) {
+    expect(open({ url })).toEqual({ action: "deny" });
+    expect(shell.external).toHaveBeenLastCalledWith(url);
+  }
+  expect(open({ url: "file:///etc/passwd" })).toEqual({ action: "deny" });
+  expect(shell.external).toHaveBeenCalledTimes(2);
+});
+
+it("recolors the Linux title bar when the system theme changes", async () => {
+  platform("linux", "x64");
+  await import("../src/main");
+  await fire("ready");
+  expect(shell.create).toHaveBeenCalledWith(
+    expect.objectContaining({
+      titleBarOverlay: expect.objectContaining({ color: "#f6f6f3" }),
+    }),
+  );
+  const [event, update] = shell.theme.on.mock.calls[0];
+  expect(event).toBe("updated");
+  shell.theme.shouldUseDarkColors = true;
+  update();
+  expect(shell.overlay).toHaveBeenCalledWith(
+    expect.objectContaining({ color: "#0b1414" }),
+  );
+});
 
 it("quits on Squirrel startup and resolves the packaged Windows executable", async () => {
   shell.squirrel = true;

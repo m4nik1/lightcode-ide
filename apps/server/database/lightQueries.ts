@@ -78,9 +78,14 @@ const updateThreadType = database.prepare(
   `UPDATE threads SET type = ? WHERE id = ? RETURNING id`,
 );
 
-const deleteThread = database.prepare(`
+const deleteThreadRow = database.prepare(`
   DELETE FROM threads
   WHERE id = ?
+`);
+
+const deleteThreadMessages = database.prepare(`
+  DELETE FROM messages
+  WHERE thread_id = ?
 `);
 
 
@@ -108,6 +113,17 @@ const getProjectByThreadIDStatement = database.prepare(`
     FROM threads
     INNER JOIN projects ON projects.id = threads.project_id
     WHERE threads.id = ?
+`);
+
+// A message by its id, so a resent prompt reuses the row its first attempt saved
+const getMessageByIDStatement = database.prepare(`
+  SELECT *
+  FROM messages
+  WHERE id = ?
+`);
+
+const updateMessageModelStatement = database.prepare(`
+  UPDATE messages SET model = ?, thinking_level = ? WHERE id = ?
 `);
 
 const storeMessage = database.prepare(`
@@ -142,6 +158,35 @@ export function loadMessagesFromThread(threadID: string) {
   return getMessagesFromThread.all(threadID) as MessageRecord[];
 }
 
+export function getMessageByID(messageID: string) {
+  return getMessageByIDStatement.get(messageID) as MessageRecord | undefined;
+}
+
+export function updateMessageModel(
+  messageID: string,
+  model: string,
+  thinkingLevel: string | null,
+) {
+  updateMessageModelStatement.run(model, thinkingLevel, messageID);
+}
+
+/**
+ * Deletes a thread and all of its messages together. The schema has no
+ * cascading foreign key, so both deletes run in one transaction: either the
+ * whole chat goes or nothing does.
+ */
+export function deleteThread(threadID: string) {
+  database.exec("BEGIN");
+  try {
+    deleteThreadMessages.run(threadID);
+    deleteThreadRow.run(threadID);
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 export function nextMessageSequence(threadID: string) {
   const result = getNextMessageSequence.get(threadID) as {
     sequence: number;
@@ -157,5 +202,4 @@ export {
   updateThreadType,
   storeMessage,
   renameThread,
-  deleteThread
 }

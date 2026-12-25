@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Button } from "./button";
-import { Shimmer } from "../ai-elements/shimmer";
+import { ConfirmDialog } from "./ConfirmDialog";
 import * as Menu from "./dropdown-menu";
 
 afterEach(() => {
@@ -10,15 +9,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("keeps disabled buttons inert and preserves child link semantics", () => {
-  const click = vi.fn();
-  render(<>
-    <Button disabled onClick={click}><Shimmer>Waiting</Shimmer></Button>
-    <Button asChild size="sm" variant="outline"><a href="#info"><Shimmer as="span">Info</Shimmer></a></Button>
-  </>);
-  fireEvent.click(screen.getByRole("button", { name: "Waiting" }));
-  expect(click).not.toHaveBeenCalled();
-  expect(screen.getByRole("link", { name: "Info" }).getAttribute("href")).toBe("#info");
+it("confirms only on the confirm button and starts focus on Cancel", async () => {
+  const confirm = vi.fn();
+  const change = vi.fn();
+  render(
+    <ConfirmDialog open onOpenChange={change} title="Delete?" description="Gone for good."
+      confirmLabel="Delete" onConfirm={confirm} />,
+  );
+  const cancel = await screen.findByRole("button", { name: "Cancel" });
+  expect(document.activeElement).toBe(cancel);
+  fireEvent.click(cancel);
+  expect(change).toHaveBeenLastCalledWith(false);
+  expect(confirm).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+  expect(confirm).toHaveBeenCalledOnce();
 });
 
 it("exposes checkbox and radio states and forwards submenu selections", async () => {

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import './server-env';
@@ -30,6 +30,18 @@ function updateServerStatus(status: string) {
   mainWindow?.webContents.send('server:status', serverStatus);
 }
 
+// Windows/Linux draw their window buttons over the hidden title bar. Paint
+// them in the web app's canvas and text colors (index.css) so they blend into
+// the top bar, which is 44px tall (h-11). macOS keeps its traffic lights.
+function titleBarOverlay() {
+  const dark = nativeTheme.shouldUseDarkColors;
+  return {
+    color: dark ? '#0b1414' : '#f6f6f3',
+    symbolColor: dark ? '#f4efe3' : '#102221',
+    height: 44,
+  };
+}
+
 const createWindow = () => {
   const icon = app.isPackaged
     ? path.join(process.resourcesPath, 'novus.png')
@@ -42,10 +54,17 @@ const createWindow = () => {
     width: 1500,
     height: 1000,
     autoHideMenuBar: true,
-    ...(isMac ? { titleBarStyle: 'hidden' } : { frame: false }),
+    titleBarStyle: 'hidden',
+    ...(isMac ? {} : { titleBarOverlay: titleBarOverlay() }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
     },
+  });
+
+  // Links in chat replies open in the system browser, never in a new app window.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^(https?:|mailto:)/i.test(url)) void shell.openExternal(url);
+    return { action: 'deny' };
   });
 
   // and load the index.html of the app.
@@ -66,6 +85,15 @@ ipcMain.handle('server:getStatus', () => serverStatus);
 
 app.whenReady().then(async () => {
   createWindow();
+
+  // Follow the system light/dark switch, as the web app does.
+  if (!isMac) {
+    nativeTheme.on('updated', () => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.setTitleBarOverlay(titleBarOverlay());
+      }
+    });
+  }
 
   if (!shouldStartServer) {
     updateServerStatus('Disabled');

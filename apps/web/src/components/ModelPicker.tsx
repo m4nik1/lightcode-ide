@@ -1,186 +1,147 @@
-import { type ReactNode } from "react";
-import { BrainIcon, CheckIcon, ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import OpenAIIcon from "./icons/OpenAIIcon";
-import ClaudeIcon from "./icons/ClaudeIcon";
 import { cn } from "../lib/utils";
-import { aiThemeClassNames } from "../theme";
+import { ui } from "../theme";
 import { useAIChat } from "../context/useAIChat";
 import {
   AI_MODEL_IDS,
+  REASONING_EFFORTS,
   type AIModelId,
   type AIReasoningEffort,
 } from "../lib/aiModelConfig";
+import { effortLabels, modelIcon, modelLabels } from "../lib/models";
 
-export type PickerOption<TValue extends string> = {
-  label: string;
-  value: TValue;
-  description?: string;
+const effortHints: Record<AIReasoningEffort, string> = {
+  low: "Fastest",
+  medium: "Balanced",
+  high: "Most thorough",
 };
 
-const modelLabels: Record<AIModelId, string> = {
-  "claude-opus-5-5": "Opus 5.5",
-  "claude-haiku-5-5": "Haiku 5.5",
-  "gpt-6.3-astra": "GPT-6.3 Astra",
-  "gpt-6.2-sol": "GPT-6.2 Sol",
-  "gpt-6.2-astra": "GPT-6.2 Astra",
-  "gpt-6.1-sol": "GPT-6.1 Sol",
-  "gpt-6-luna": "GPT-6 Luna",
-};
-
-const modelOptions: PickerOption<AIModelId>[] = AI_MODEL_IDS.map((value) => ({
-  label: modelLabels[value],
-  value,
-}));
-
-const thinkingOptions: PickerOption<AIReasoningEffort>[] = [
-  { label: "Low", value: "low" },
-  { label: "Medium", value: "medium" },
-  { label: "High", value: "high" },
+// Models grouped by who makes them, so a switch across providers is a
+// visible choice. One radio group still holds them all: one model is picked.
+const providerGroups = [
+  {
+    id: "claude",
+    label: "Claude",
+    models: AI_MODEL_IDS.filter((id) => id.startsWith("claude-")),
+  },
+  {
+    id: "openai",
+    label: "OpenAI",
+    models: AI_MODEL_IDS.filter((id) => id.startsWith("gpt-")),
+  },
 ];
 
-type PickerDropdownProps<TValue extends string> = {
-  options: PickerOption<TValue>[];
-  value: TValue;
-  onSelect: (value: TValue) => void;
-  menuWidth: string;
-  align?: "start" | "end";
-  triggerLeading?: ReactNode;
-  triggerClassName?: string;
-  showChevron?: boolean;
-};
+// Picking a radio item keeps the menu open, so model and effort can both be
+// set in one trip. Escape or a click outside still closes it.
+function keepOpen(event: Event) {
+  event.preventDefault();
+}
 
-export function PickerDropdown<TValue extends string>({
-  options,
-  value,
-  onSelect,
-  menuWidth,
-  align = "start",
-  triggerLeading,
-  triggerClassName,
-  showChevron = true,
-}: PickerDropdownProps<TValue>) {
-  const selectedLabel =
-    options.find((option) => option.value === value)?.label ?? options[0].label;
+/** One menu for the two settings that describe "who answers": model and effort. */
+export default function ModelPicker({ disabled = false }: { disabled?: boolean }) {
+  const { model, modelSet } = useAIChat();
+  const { model: selectedModel, thinking } = model;
+  const ProviderIcon = modelIcon(selectedModel);
+  const triggerLabel = `Model: ${modelLabels[selectedModel]}, ${effortLabels[thinking]} reasoning`;
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+      <DropdownMenuTrigger asChild disabled={disabled}>
         <button
           type="button"
+          aria-label={triggerLabel}
+          title={triggerLabel}
+          // ghostButton is shrink-0; here the trigger gives way first so the
+          // toolbar never overflows on a narrow window.
           className={cn(
-            "group/trigger inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-[15px] font-normal transition-colors focus-visible:outline-none focus-visible:ring-2",
-            aiThemeClassNames.focusRing,
-            aiThemeClassNames.surfaceHover,
-            aiThemeClassNames.dataOpenSurfaceHover,
-            triggerClassName ??
-              cn(
-                aiThemeClassNames.textSecondary,
-                aiThemeClassNames.hoverTextPrimary,
-              ),
+            ui.ghostButton,
+            "group/trigger shrink min-w-0 gap-1.5 px-2 disabled:pointer-events-none disabled:opacity-40",
           )}
         >
-          {triggerLeading}
-          {selectedLabel}
-          {showChevron ? (
-            <ChevronDownIcon
-              aria-hidden="true"
-              className="-ml-0.5 size-4 opacity-60 transition-transform group-data-[state=open]/trigger:rotate-180"
-            />
-          ) : null}
+          <ProviderIcon aria-hidden className="size-4 shrink-0" />
+          <span className="truncate">{modelLabels[selectedModel]}</span>
+          <span className="hidden shrink-0 font-normal text-fg-muted sm:inline">
+            {effortLabels[thinking]}
+          </span>
+          <ChevronDownIcon
+            aria-hidden
+            className="size-3.5 shrink-0 text-fg-muted transition-transform group-data-[state=open]/trigger:rotate-180"
+          />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align={align}
+        align="start"
         side="top"
         sideOffset={8}
-        className={cn(
-          "rounded-xl border p-1 ring-0",
-          menuWidth,
-          aiThemeClassNames.border,
-          aiThemeClassNames.menuSurface,
-        )}
+        className={cn(ui.menuContent, "w-auto min-w-60")}
       >
-        {options.map((option) => {
-          const isSelected = option.value === value;
-          return (
-            <DropdownMenuItem
-              key={option.value}
-              variant="default"
-              onClick={() => onSelect(option.value)}
-              className={cn(
-                aiThemeClassNames.menuItemFocus,
-                aiThemeClassNames.textPrimary,
-              )}
+        <DropdownMenuRadioGroup
+          aria-label="Model"
+          value={selectedModel}
+          onValueChange={(value) => modelSet(value as AIModelId, thinking)}
+        >
+          {providerGroups.map((group) => (
+            <DropdownMenuGroup
+              key={group.id}
+              aria-labelledby={`model-group-${group.id}`}
             >
-              {isSelected ? (
-                <CheckIcon className="size-3.5" />
-              ) : (
-                <span className="size-3.5" aria-hidden />
-              )}
-              <span className="font-normal">{option.label}</span>
-              {option.description ? (
-                <span
-                  className={cn("ml-auto text-xs", aiThemeClassNames.textMuted)}
-                >
-                  {option.description}
-                </span>
-              ) : null}
-            </DropdownMenuItem>
-          );
-        })}
+              <DropdownMenuLabel
+                id={`model-group-${group.id}`}
+                className={ui.menuLabel}
+              >
+                {group.label}
+              </DropdownMenuLabel>
+              {group.models.map((id) => {
+                const Icon = modelIcon(id);
+                return (
+                  <DropdownMenuRadioItem
+                    key={id}
+                    value={id}
+                    onSelect={keepOpen}
+                    className={cn(ui.menuItem, "pr-8")}
+                  >
+                    <Icon aria-hidden className="size-4" />
+                    {modelLabels[id]}
+                  </DropdownMenuRadioItem>
+                );
+              })}
+            </DropdownMenuGroup>
+          ))}
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator className={ui.menuSeparator} />
+        <DropdownMenuLabel className={ui.menuLabel}>Reasoning</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          aria-label="Reasoning"
+          value={thinking}
+          onValueChange={(value) =>
+            modelSet(selectedModel, value as AIReasoningEffort)
+          }
+        >
+          {REASONING_EFFORTS.map((effort) => (
+            <DropdownMenuRadioItem
+              key={effort}
+              value={effort}
+              onSelect={keepOpen}
+              className={cn(ui.menuItem, "pr-8")}
+            >
+              <span>{effortLabels[effort]}</span>
+              <span className="ml-auto pl-4 text-[12px] text-fg-muted">
+                {effortHints[effort]}
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-export function ToolbarDivider() {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("mx-1 h-5 w-px shrink-0", aiThemeClassNames.divider)}
-    />
-  );
-}
-
-export default function ModelPicker() {
-  const { model, modelSet } = useAIChat();
-  const { model: selectedModel, thinking: thinkingLevel } = model;
-
-  return (
-    <>
-      <PickerDropdown
-        options={modelOptions}
-        value={selectedModel}
-        onSelect={(value) => modelSet(value, thinkingLevel)}
-        menuWidth="min-w-52"
-        triggerLeading={
-          selectedModel.startsWith("claude-") ? (
-            <ClaudeIcon className="size-[18px]" aria-hidden="true" />
-          ) : (
-            <OpenAIIcon className="size-[18px]" aria-hidden="true" />
-          )
-        }
-      />
-      <ToolbarDivider />
-      <PickerDropdown
-        options={thinkingOptions}
-        value={thinkingLevel}
-        onSelect={(value) => modelSet(selectedModel, value)}
-        menuWidth="min-w-40"
-        triggerLeading={
-          <BrainIcon
-            className="size-[18px]"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-        }
-      />
-    </>
   );
 }
