@@ -2,7 +2,7 @@
   "name": "@novus/app",
   "productName": "novus",
   "desktopName": "novus.desktop",
-  "version": "1.0.0-alpha-4",
+  "version": "2.0.0-alpha",
   "description": "AI window for Lightcode",
   "main": ".vite/build/main.cjs",
   "private": true,
