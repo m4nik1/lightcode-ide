@@ -88,21 +88,49 @@ test("changing access preserves model and reasoning settings", () => {
   }
 });
 
-test("stop requires a selected chat and waits for confirmation before clearing the turn", async () => {
+const other = { ...thread, id: "other" };
+
+test("stop targets the chat that owns the reply and holds the turn until it ends", async () => {
   const { result } = renderHook(() => ({ chat: useAIChat(), threads: useThreads() }), setup());
-  result.current.chat.stopTurn();
+  act(() => result.current.chat.stopTurn());
   expect(api.stopTurn.query).not.toHaveBeenCalled();
+  let turn = "";
   act(() => {
     result.current.threads.setThread(thread);
-    result.current.chat.setTurn(true);
+    turn = result.current.chat.startTurn("t");
   });
-  const pending = Promise.withResolvers<void>();
-  api.stopTurn.query.mockReturnValue(pending.promise);
-  result.current.chat.stopTurn();
-  expect(api.stopTurn.query).toHaveBeenCalledWith({ threadID: "t" });
   expect(result.current.chat.isTurning).toBe(true);
-  await act(async () => pending.resolve());
-  expect(result.current.chat.isTurning).toBe(false);
+  act(() => result.current.threads.setThread(other));
+  expect(result.current.chat).toMatchObject({
+    isTurning: false, isTurningElsewhere: true, turningThreadID: "t",
+  });
+  api.stopTurn.query.mockResolvedValue(undefined);
+  await act(async () => {
+    result.current.chat.stopTurn();
+    result.current.chat.stopTurn();
+  });
+  expect(api.stopTurn.query).toHaveBeenCalledExactlyOnceWith({ threadID: "t" });
+  // The server accepted the stop, but the reply's stream hasn't ended yet
+  expect(result.current.chat).toMatchObject({ isStopping: true, turningThreadID: "t" });
+  let ended = {};
+  act(() => {
+    ended = result.current.chat.endTurn(turn);
+  });
+  expect(ended).toEqual({ stopped: true });
+  expect(result.current.chat).toMatchObject({ isStopping: false, turningThreadID: null });
+});
+
+test("a late cleanup can't release a newer turn", () => {
+  const { result } = renderHook(useAIChat, setup());
+  let first = "";
+  act(() => {
+    first = result.current.startTurn("t");
+    result.current.startTurn("other");
+  });
+  act(() => {
+    expect(result.current.endTurn(first)).toEqual({ stopped: false });
+  });
+  expect(result.current.turningThreadID).toBe("other");
 });
 
 test("browser creation opens the picker and ignores paths without a folder name", async () => {
@@ -137,15 +165,19 @@ test.each(["/work/repo/", "C:\\work\\repo"])("adding %s refreshes projects and o
 test("failed interruption keeps the active turn visible", async () => {
   const error = vi.spyOn(console, "error").mockImplementation(() => {});
   const { result } = renderHook(() => ({ chat: useAIChat(), threads: useThreads() }), setup());
+  let turn = "";
   act(() => {
     result.current.threads.setThread(thread);
-    result.current.chat.setTurn(true);
+    turn = result.current.chat.startTurn("t");
   });
   const failure = new Error("offline");
   api.stopTurn.query.mockRejectedValue(failure);
   await act(async () => result.current.chat.stopTurn());
   expect(error).toHaveBeenCalledWith(expect.any(String), failure);
-  expect(result.current.chat.isTurning).toBe(true);
+  expect(result.current.chat).toMatchObject({ isTurning: true, isStopping: false });
+  act(() => {
+    expect(result.current.chat.endTurn(turn)).toEqual({ stopped: false });
+  });
 });
 
 test("a new project remains available when its initial chat fails", async () => {

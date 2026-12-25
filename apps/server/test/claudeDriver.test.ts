@@ -8,6 +8,8 @@ vi.mock("node:fs", () => ({
   default: {
     statSync: (file: string) =>
       files.has(file) ? { isFile: () => true } : undefined,
+    existsSync: () => true,
+    realpathSync: (file: string) => file,
   },
 }));
 vi.mock("@anthropic-ai/claude-agent-sdk", () => ({ query: vi.fn() }));
@@ -15,7 +17,14 @@ vi.mock("@anthropic-ai/claude-agent-sdk", () => ({ query: vi.fn() }));
 const driver = new ClaudeDriver();
 const bin = process.platform === "win32" ? "claude.exe" : "claude";
 const options = () =>
-  driver.buildClaudeOptions("model", "/repo", null, "workspace-write", "build");
+  driver.buildClaudeOptions(
+    "model",
+    "/repo",
+    null,
+    "workspace-write",
+    "build",
+    "low",
+  );
 
 beforeEach(() => {
   files.clear();
@@ -69,6 +78,7 @@ it.each([
     "session",
     access,
     mode,
+    "high",
     controller,
   );
   expect(result).toMatchObject({
@@ -77,23 +87,40 @@ it.each([
     resume: "session",
     includePartialMessages: true,
     permissionMode,
-    allowedTools: ["Read", "Glob", "Grep"],
+    effort: "high",
   });
   expect(result.abortController).toBe(controller);
+  const read = ["Read", "Glob", "Grep"];
+  const edit = ["Edit", "MultiEdit", "Write", "NotebookEdit"];
+  const shell = ["Bash", "PowerShell"];
   if (permissionMode === "bypassPermissions") {
     expect(result.allowDangerouslySkipPermissions).toBe(true);
-  } else {
-    expect(result).not.toHaveProperty("allowDangerouslySkipPermissions");
-  }
-  if (mode === "plan" || access === "read-only") {
-    expect(result.disallowedTools).toEqual([
-      "Edit",
-      "Write",
-      "NotebookEdit",
-      "Bash",
-      "PowerShell",
-    ]);
-  } else {
+    expect(result.tools).toEqual({ type: "preset", preset: "claude_code" });
     expect(result).not.toHaveProperty("disallowedTools");
+    return;
   }
+  expect(result).not.toHaveProperty("allowDangerouslySkipPermissions");
+  // Edit tools are never pre-approved, so edits outside the project are checked
+  expect(result.allowedTools).toEqual(read);
+  if (permissionMode === "acceptEdits") {
+    expect(result.tools).toEqual([...read, ...edit]);
+    expect(result.disallowedTools).toEqual(shell);
+  } else {
+    expect(result.tools).toEqual(read);
+    expect(result.disallowedTools).toEqual([...edit, ...shell]);
+  }
+});
+
+it.each([
+  ["Write", { file_path: "src/new.ts" }, "allow"],
+  ["Edit", { file_path: "/repo/index.ts" }, "allow"],
+  ["Edit", { file_path: "/other/index.ts" }, "deny"],
+  ["Write", { file_path: "../other.ts" }, "deny"],
+  ["Write", {}, "deny"],
+  ["Read", {}, "allow"],
+  ["Bash", { command: "ls" }, "deny"],
+])("project edit access answers %s %j with %s", async (tool, input, behavior) => {
+  const canUseTool = options().canUseTool!;
+  const context = {} as Parameters<typeof canUseTool>[2];
+  expect(await canUseTool(tool, input, context)).toMatchObject({ behavior });
 });

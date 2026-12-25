@@ -51,7 +51,9 @@ it("creates a project and thread, joins project metadata and tracks changes", as
     expect.objectContaining({ id, name: "Updated", project_name: "Example",
       project_path: "/example", running: true, model: null }),
   ]);
-  queries.deleteThread.run(id);
+  queries.storeMessage.get("m", id, "hello", "model", null, "user", 1);
+  queries.deleteThread(id);
+  expect(queries.loadMessagesFromThread(id)).toEqual([]);
   expect(queries.getThreadByID(id)).toBeUndefined();
   expect(queries.getProjectByThreadID(id)).toBeUndefined();
   expect(await caller.getAllThreads()).toEqual([]);

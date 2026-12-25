@@ -46,6 +46,10 @@ export const createAppRouter = (threadService: ThreadService, lightSearch : ligh
           "workspace-write",
           "danger-full-access",
         ]),
+        // Client-made ids for the prompt and its reply. A resent prompt keeps
+        // its id, so the server reuses the row instead of saving it twice.
+        userMessageId: z.uuid().optional(),
+        assistantMessageId: z.uuid().optional(),
       }),
     )
     .query(async function* ({ input }) {

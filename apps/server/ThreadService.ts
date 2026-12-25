@@ -1,4 +1,4 @@
-import lightThread from "./lightThread.ts";
+import lightThread, { type TurnEnd } from "./lightThread.ts";
 import {
   getProjectByThreadID,
   getThreadByID,
@@ -8,8 +8,11 @@ import {
   renameThread,
   deleteThread,
   updateThreadType,
+  getMessageByID,
+  updateMessageModel,
 } from "./database/lightQueries.ts";
 import { CodexAppServerClient } from "@lightcode/codex-protocol";
+import { TRPCError } from "@trpc/server";
 import type { lightHarness } from "./types.ts";
 import type { ServerNotification } from "@lightcode/codex-protocol";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
@@ -29,12 +32,19 @@ type AIMessage = {
   };
   access: "read-only" | "workspace-write" | "danger-full-access";
   mode: "build" | "plan";
+  // Ids the client gave the prompt and its reply, so a reloaded history can
+  // be matched to the copies it already shows. A resent prompt keeps its id,
+  // so the row its failed attempt saved is reused. Older clients send none.
+  userMessageId?: string;
+  assistantMessageId?: string;
 };
 
 export class ThreadService {
   recentThreads: lightThread[];
   threads: Map<string, lightThread>;
-  // Threads with a turn currently streaming
+  // Threads with a turn in flight: claimed on sendMessage's first step, before
+  // any provider work (a Codex turn has no turn id to stop for a while), and
+  // released in its finally. Also reported to the sidebar as `running`.
   runningThreadIDs: Set<string>;
   harnessDriver: lightHarness;
   constructor(AIDriver: lightHarness) {
@@ -58,7 +68,7 @@ export class ThreadService {
 
   async *sendMessage(
     input: AIMessage,
-  ): AsyncGenerator<ServerNotification | SDKMessage> {
+  ): AsyncGenerator<ServerNotification | SDKMessage | TurnEnd> {
     // One turn per thread; claim it before any async work so overlapping
     // requests can't store a message or clear another turn's running state
     if (this.runningThreadIDs.has(input.threadID)) {
@@ -67,88 +77,124 @@ export class ThreadService {
 
     this.runningThreadIDs.add(input.threadID);
 
-    // This will turn into something sent by client
-    let harness: lightHarness | null = null;
-
     try {
-      const isGpt = input.model.model.includes("gpt");
       const project = getProjectByThreadID(input.threadID);
-
       if (!project) {
         throw new Error(`No project found for thread ${input.threadID}`);
       }
 
-      let findThread = this.threads.get(input.threadID);
+      const isCodex = input.model.model.includes("gpt");
 
-      // Making new thread...
+      // Check the ids before anything changes or a provider runs, so a
+      // replayed or mismatched request fails without side effects.
+      const userMessageID = input.userMessageId ?? crypto.randomUUID();
+      const saved = getMessageByID(userMessageID);
+      if (
+        saved &&
+        (saved.thread_id !== input.threadID ||
+          saved.role?.toLowerCase() !== "user" ||
+          saved.text !== input.message)
+      ) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "This message id is already used by a different message.",
+        });
+      }
+      if (input.assistantMessageId && getMessageByID(input.assistantMessageId)) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "This reply was already saved.",
+        });
+      }
+
+      // The cached chat holds a session per provider and starts each one on
+      // its first turn, so switching models mid-chat works in either direction
+      let findThread = this.threads.get(input.threadID);
       if (!findThread) {
         console.log("A thread does not exist making a new one...");
-
         findThread = new lightThread(
           this.harnessDriver.codex.getInstance(),
           this.harnessDriver.claude,
         );
-
         this.threads.set(input.threadID, findThread);
         this.recentThreads.push(findThread);
       }
 
-      // Initialize the selected provider before storing/dispatching so switching
-      // providers on an existing thread works cleanly.
-      if (isGpt) {
-        if (!findThread.thread) {
-          console.log("we are running a gpt model");
-          await findThread.createThread(project.path, input.access);
-        }
-        updateThreadType.get("codex", input.threadID);
+      // The chat's provider follows the latest model used. The sidebar's
+      // model comes from the latest stored message, which is this one.
+      updateThreadType.get(isCodex ? "codex" : "claude", input.threadID);
+
+      // A resent prompt keeps its id: if its failed attempt saved it, reuse
+      // that row (with the model now used) instead of saving a second copy.
+      if (saved) {
+        updateMessageModel(saved.id, input.model.model, input.model.thinking);
       } else {
-        updateThreadType.get("claude", input.threadID);
+        storeMessage.get(
+          userMessageID,
+          input.threadID,
+          input.message,
+          input.model.model,
+          input.model.thinking,
+          "user",
+          nextMessageSequence(input.threadID),
+        );
       }
 
-      // A thread already exists
-      storeMessage.get(
-        crypto.randomUUID(),
-        input.threadID,
-        input.message,
-        input.model.model,
-        input.model.thinking,
-        "user",
-        nextMessageSequence(input.threadID),
-      );
+      // The reply is saved under the client's id, so it matches the bubble
+      // the client streamed it into. Used once; any later save gets its own.
+      let replyID = input.assistantMessageId;
+      const saveReply = (text: string) => {
+        storeMessage.get(
+          replyID ?? crypto.randomUUID(),
+          input.threadID,
+          text,
+          input.model.model,
+          input.model.thinking,
+          "assistant",
+          nextMessageSequence(input.threadID),
+        );
+        replyID = undefined;
+      };
 
       console.log(
         `Sending message to ${input.model.model} with ${input.model.thinking}`,
       );
-      if (isGpt) {
+      if (isCodex) {
+        // Final answers are held until the turn ends and saved only if it
+        // completed, so a failed or stopped turn leaves no reply behind
+        // (matching Claude, which saves only a successful result). They are
+        // saved as one reply, like the single bubble the client shows.
+        const finalAnswers: string[] = [];
         for await (const event of findThread.sendCodexQueryStream(
           input.model.model,
           input.model.thinking,
           input.mode,
           input.message,
+          input.access,
+          project.path,
         )) {
-          // console.log("Event received: ", event);
           if (
+            "method" in event &&
             event.method == "item/completed" &&
             event.params.item.type === "agentMessage" &&
             event.params.item.phase == "final_answer"
           ) {
-            storeMessage.get(
-              crypto.randomUUID(),
-              input.threadID,
-              event.params.item.text,
-              input.model.model,
-              input.model.thinking,
-              "assistant",
-              nextMessageSequence(input.threadID),
-            );
+            finalAnswers.push(event.params.item.text);
+          }
+          if (
+            "type" in event &&
+            event.type === "turn_end" &&
+            event.status === "completed" &&
+            finalAnswers.length > 0
+          ) {
+            saveReply(finalAnswers.join("\n\n"));
           }
           yield event;
         }
-      }
-      // This is for claude
-      // TODO: Make sure to to give the input.threadID
-      // so thread can be stored as that id
-      else {
+      } else {
+        // Held until the turn ends, like Codex above: a stop can still land
+        // after Claude reports its result, and a stopped turn saves no reply.
+        let finalAnswer = "";
         for await (const event of findThread.sendClaudeQueryStream(
           input.model.model,
           input.model.thinking,
@@ -157,16 +203,21 @@ export class ThreadService {
           input.message,
           project.path,
         )) {
-          if (event.type === "result" && event.subtype === "success") {
-            storeMessage.get(
-              crypto.randomUUID(),
-              input.threadID,
-              event.result,
-              input.model.model,
-              input.model.thinking,
-              "assistant",
-              nextMessageSequence(input.threadID),
-            );
+          // Only a successful result is the reply; error results settle the
+          // turn as failed through the turn_end event instead
+          if (
+            event.type === "result" &&
+            event.subtype === "success" &&
+            !event.is_error
+          ) {
+            finalAnswer = event.result;
+          }
+          if (
+            event.type === "turn_end" &&
+            event.status === "completed" &&
+            finalAnswer
+          ) {
+            saveReply(finalAnswer);
           }
           console.log("claude event: ", event);
           yield event;
@@ -177,12 +228,26 @@ export class ThreadService {
     }
   }
 
-  deleteThread(threadID: string) {
-    if (this.threads.has(threadID)) {
-      this.threads.delete(threadID);
+  async deleteThread(threadID: string) {
+    // Deleting mid-reply would drop the chat's only stop handle and leave the
+    // turn running. While it starts up there may be nothing to stop yet, so
+    // refuse until the turn ends rather than try. No await comes before the
+    // removal, so a turn can't start between this check and the delete.
+    if (this.runningThreadIDs.has(threadID)) {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "Stop the reply before deleting this chat.",
+      });
     }
 
-    deleteThread.get(threadID);
+    const thread = this.threads.get(threadID);
+    if (thread) {
+      this.threads.delete(threadID);
+      this.recentThreads = this.recentThreads.filter((t) => t !== thread);
+    }
+
+    // Removes the thread and its messages in one transaction
+    deleteThread(threadID);
   }
 
   async generateTitle(threadID: string): Promise<string> {
