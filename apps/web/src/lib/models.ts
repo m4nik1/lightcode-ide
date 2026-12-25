@@ -7,6 +7,7 @@ import type { AIModelId, AIReasoningEffort } from "./aiModelConfig";
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
 export const modelLabels: Record<AIModelId, string> = {
+  "claude-opus-5-6": "Opus 5.6",
   "claude-opus-5-5": "Opus 5.5",
   "claude-haiku-5-5": "Haiku 5.5",
   "gpt-6.3-astra": "GPT-6.3 Astra",

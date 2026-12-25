@@ -1,4 +1,5 @@
 export const AI_MODEL_IDS = [
+  "claude-opus-5-6",
   "claude-opus-5-5",
   "claude-haiku-5-5",
   "gpt-6.3-astra",
