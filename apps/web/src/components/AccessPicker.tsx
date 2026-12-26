@@ -1,16 +1,13 @@
 import { useRef, useState } from "react";
-import { ChevronDownIcon, LockIcon, LockOpenIcon, PencilLine } from "lucide-react";
+import { LockIcon, LockOpenIcon, PencilLine } from "lucide-react";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
+  Dropdown,
+  DropdownRadioGroup,
+  DropdownRadioItem,
+  DropdownTriggerButton,
+} from "./ui/Dropdown";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { cn } from "../lib/utils";
-import { ui } from "../theme";
 import { useAIChat } from "../context/useAIChat";
 
 type AccessMode = "read-only" | "workspace-write" | "danger-full-access";
@@ -62,66 +59,55 @@ export default function AccessPicker({ disabled = false }: { disabled?: boolean 
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild disabled={disabled}>
-          <button
+      <Dropdown
+        disabled={disabled}
+        align="end"
+        side="top"
+        sideOffset={8}
+        contentClassName="min-w-64"
+        trigger={
+          <DropdownTriggerButton
             ref={triggerRef}
-            type="button"
             aria-label={`Access: ${selected.label}`}
             // Below sm the trigger is icon-only; the tooltip names the mode.
             title={`Access: ${selected.label}`}
             className={cn(
-              ui.ghostButton,
-              "group/trigger gap-1.5 px-2 disabled:pointer-events-none disabled:opacity-40",
               isFullAccess &&
                 "text-warning hover:text-warning-hover data-[state=open]:text-warning",
             )}
           >
             <selected.Icon aria-hidden className="size-4" strokeWidth={1.75} />
             <span className="hidden sm:inline">{selected.label}</span>
-            <ChevronDownIcon
-              aria-hidden
-              className="size-3.5 opacity-70 transition-transform group-data-[state=open]/trigger:rotate-180"
-            />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          side="top"
-          sideOffset={8}
-          className={cn(ui.menuContent, "w-auto min-w-64")}
+          </DropdownTriggerButton>
+        }
+      >
+        <DropdownRadioGroup
+          label="What Novus can change"
+          value={access}
+          onValueChange={(value) => choose(value as AccessMode)}
         >
-          <DropdownMenuLabel className={ui.menuLabel}>
-            What Novus can change
-          </DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            aria-label="What Novus can change"
-            value={access}
-            onValueChange={(value) => choose(value as AccessMode)}
-          >
-            {accessOptions.map(({ value, label, description, Icon }) => (
-              <DropdownMenuRadioItem
-                key={value}
-                value={value}
-                className={cn(ui.menuItem, "items-start pr-8")}
-              >
-                <Icon
-                  aria-hidden
-                  strokeWidth={1.75}
-                  className={cn(
-                    "mt-0.5 size-4",
-                    value === "danger-full-access" && "text-warning",
-                  )}
-                />
-                <span className="flex flex-col gap-0.5">
-                  <span>{label}</span>
-                  <span className="text-[12px] text-fg-muted">{description}</span>
-                </span>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          {accessOptions.map(({ value, label, description, Icon }) => (
+            <DropdownRadioItem
+              key={value}
+              value={value}
+              className="items-start"
+            >
+              <Icon
+                aria-hidden
+                strokeWidth={1.75}
+                className={cn(
+                  "mt-0.5 size-4",
+                  value === "danger-full-access" && "text-warning",
+                )}
+              />
+              <span className="flex flex-col gap-0.5">
+                <span>{label}</span>
+                <span className="text-[12px] text-fg-muted">{description}</span>
+              </span>
+            </DropdownRadioItem>
+          ))}
+        </DropdownRadioGroup>
+      </Dropdown>
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}

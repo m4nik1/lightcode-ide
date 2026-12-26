@@ -9,12 +9,7 @@ import { useThreads } from "@/context/useThreads";
 import { useAIChat } from "@/context/useAIChat";
 import { AI_MODEL_IDS } from "@/lib/aiModelConfig";
 import { modelIcon, modelLabel } from "@/lib/models";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
+import { Dropdown, DropdownItem } from "../ui/Dropdown";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 
 // Deleting a chat mid-reply would drop its stop handle, so the item is
@@ -211,8 +206,11 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
         {/* A sibling of the row (buttons can't nest). Shown on hover, focus,
             the open chat, and always on touch screens. A 32px target; the row's
             pr-11 (44px) keeps titles clear of it (4px inset + 32px + 8px gap). */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <Dropdown
+          align="start"
+          side="right"
+          contentClassName="w-44"
+          trigger={
             <button
               ref={optionsRef}
               type="button"
@@ -225,20 +223,19 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
             >
               <MoreHorizontal aria-hidden className="size-4" />
             </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="right" className={cn(ui.menuContent, "w-44")}>
-            <DropdownMenuItem
-              aria-disabled={running || undefined}
-              onSelect={(event) => {
-                if (running) return event.preventDefault();
-                askToDelete(optionsRef.current);
-              }}
-              className={cn(ui.menuItem, deleteItemClass)}
-            >
-              <DeleteItemLabel running={running} />
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+          }
+        >
+          <DropdownItem
+            aria-disabled={running || undefined}
+            onSelect={(event) => {
+              if (running) return event.preventDefault();
+              askToDelete(optionsRef.current);
+            }}
+            className={deleteItemClass}
+          >
+            <DeleteItemLabel running={running} />
+          </DropdownItem>
+        </Dropdown>
       </div>
 
       {deleteError && (

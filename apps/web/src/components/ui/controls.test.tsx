@@ -2,6 +2,15 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ConfirmDialog } from "./ConfirmDialog";
+import {
+  Dropdown,
+  DropdownGroup,
+  DropdownItem,
+  DropdownRadioGroup,
+  DropdownRadioItem,
+  DropdownSeparator,
+  DropdownTriggerButton,
+} from "./Dropdown";
 import * as Menu from "./dropdown-menu";
 
 afterEach(() => {
@@ -56,4 +65,40 @@ it("exposes checkbox and radio states and forwards submenu selections", async ()
   fireEvent.keyDown(screen.getByText("More"), { key: "ArrowRight" });
   fireEvent.click(await screen.findByText("Reset"));
   expect(select).toHaveBeenCalledOnce();
+});
+
+it("renders reusable Dropdown with groups, radio selection, keepOpen and no orange focus bar", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  const onValueChange = vi.fn();
+  const onKeepOpen = vi.fn();
+  const onClose = vi.fn();
+  render(
+    <Dropdown
+      defaultOpen
+      trigger={<DropdownTriggerButton>Menu</DropdownTriggerButton>}
+    >
+      <DropdownGroup label="Actions">
+        <DropdownItem keepOpen onSelect={onKeepOpen}>Stay open</DropdownItem>
+        <DropdownItem onSelect={onClose}>Close</DropdownItem>
+      </DropdownGroup>
+      <DropdownGroup>
+        <DropdownSeparator />
+      </DropdownGroup>
+      <DropdownRadioGroup label="Mode" value="a" onValueChange={onValueChange}>
+        <DropdownRadioItem value="a" keepOpen>Alpha</DropdownRadioItem>
+        <DropdownRadioItem value="b">Beta</DropdownRadioItem>
+      </DropdownRadioGroup>
+    </Dropdown>,
+  );
+
+  const stayOpen = screen.getByRole("menuitem", { name: "Stay open" });
+  expect(stayOpen.className).not.toContain("--color-ring");
+  fireEvent.click(stayOpen);
+  expect(onKeepOpen).toHaveBeenCalledOnce();
+  expect(screen.getByRole("menu")).toBeTruthy();
+
+  const beta = screen.getByRole("menuitemradio", { name: "Beta" });
+  expect(beta.className).not.toContain("--color-ring");
+  fireEvent.click(beta);
+  expect(onValueChange).toHaveBeenCalledWith("b");
 });
