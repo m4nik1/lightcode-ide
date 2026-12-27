@@ -17,10 +17,10 @@ vi.mock("node:sqlite", async () => {
   };
 });
 
-it("adds the provider column to existing threads without losing rows", () => {
+it("adds the provider and settled columns to existing threads without losing rows", () => {
   try {
-    expect(database.prepare("SELECT id, type FROM threads").all()).toEqual([
-      { id: "old", type: null },
+    expect(database.prepare("SELECT id, type, settled FROM threads").all()).toEqual([
+      { id: "old", type: null, settled: 0 },
     ]);
   } finally {
     database.close();

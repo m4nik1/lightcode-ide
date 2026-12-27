@@ -15,6 +15,7 @@ interface ThreadContext {
   newThread: (projectId: string, projectPath: string) => Promise<thread>;
   setThread: Dispatch<SetStateAction<thread | null>>;
   deleteThread: (threadId: string) => Promise<void>;
+  setThreadSettled: (threadId: string, settled: boolean) => Promise<void>;
 }
 
 const threadContext = createContext<ThreadContext | undefined>(undefined);
@@ -53,6 +54,14 @@ export function ThreadProvider({ children }: { children: ReactNode }) {
     });
   }
 
+  // The open chat stays open: settling only moves its row in the sidebar
+  async function setThreadSettled(threadId: string, settled: boolean) {
+    await trpcClient.setThreadSettled.mutate({ threadID: threadId, settled });
+    await queryClient.invalidateQueries({
+      queryKey: ["threads"],
+    });
+  }
+
   return (
     <threadContext.Provider
       value={{
@@ -60,6 +69,7 @@ export function ThreadProvider({ children }: { children: ReactNode }) {
         setThread,
         newThread,
         deleteThread,
+        setThreadSettled,
       }}
     >
       {children}

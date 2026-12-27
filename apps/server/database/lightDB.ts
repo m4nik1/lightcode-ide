@@ -21,6 +21,7 @@ const initDatabase = `
         external_thread_id STRING,
         name TEXT,
         type TEXT,
+        settled INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
     );
@@ -38,13 +39,18 @@ const initDatabase = `
 
 database.exec(initDatabase);
 
-// Migration: databases created before `type` existed need the column added
+// Migrations: databases created before `type` or `settled` existed need the
+// columns added
 const threadColumns = database
     .prepare(`PRAGMA table_info(threads)`)
     .all() as { name: string }[];
 
 if (!threadColumns.some((column) => column.name === 'type')) {
     database.exec(`ALTER TABLE threads ADD COLUMN type TEXT`);
+}
+
+if (!threadColumns.some((column) => column.name === 'settled')) {
+    database.exec(`ALTER TABLE threads ADD COLUMN settled INTEGER NOT NULL DEFAULT 0`);
 }
 
 // Older builds deleted only the thread row, leaving its messages behind.

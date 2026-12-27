@@ -22,6 +22,8 @@ export type ThreadListRecord = {
   project_name: string;
   project_path: string;
   model: string | null;
+  /** 0 or 1; SQLite has no boolean type. */
+  settled: number;
 };
 
 export type MessageRecord = {
@@ -52,6 +54,7 @@ const getAllThreads = database.prepare(
           threads.project_id,
           threads.name,
           threads.created_at,
+          threads.settled,
           projects.project_name AS project_name,
           projects.path AS project_path,
           (SELECT messages.model
@@ -76,6 +79,10 @@ const renameThread = database.prepare(
 
 const updateThreadType = database.prepare(
   `UPDATE threads SET type = ? WHERE id = ? RETURNING id`,
+);
+
+const setThreadSettledStatement = database.prepare(
+  `UPDATE threads SET settled = ? WHERE id = ?`,
 );
 
 const deleteThreadRow = database.prepare(`
@@ -168,6 +175,11 @@ export function updateMessageModel(
   thinkingLevel: string | null,
 ) {
   updateMessageModelStatement.run(model, thinkingLevel, messageID);
+}
+
+/** Settled chats are kept, but listed apart from the active ones. */
+export function setThreadSettled(threadID: string, settled: boolean) {
+  setThreadSettledStatement.run(settled ? 1 : 0, threadID);
 }
 
 /**
