@@ -59,6 +59,20 @@ it("creates a project and thread, joins project metadata and tracks changes", as
   expect(await caller.getAllThreads()).toEqual([]);
 });
 
+it("settles and unsettles a chat without touching the others or its messages", async () => {
+  queries.createProject({ id: "p", name: "Example", path: "/example" });
+  for (const id of ["a", "b"]) queries.createThread.get(id, "p", id, null, 1, 1);
+  queries.storeMessage.get("m", "a", "hello", "model", null, "user", 1);
+  const settled = async () =>
+    Object.fromEntries((await caller.getAllThreads()).map((t) => [t.id, t.settled]));
+  expect(await settled()).toEqual({ a: false, b: false });
+  await caller.setThreadSettled({ threadID: "a", settled: true });
+  expect(await settled()).toEqual({ a: true, b: false });
+  expect(queries.loadMessagesFromThread("a")).toHaveLength(1);
+  await caller.setThreadSettled({ threadID: "a", settled: false });
+  expect(await settled()).toEqual({ a: false, b: false });
+});
+
 it("orders tied rows by insertion, scopes sequence numbers and displays the latest model", async () => {
   queries.createProject({ id: "p", name: "Example", path: "/example" });
   for (const id of ["a", "b"]) queries.createThread.get(id, "p", id, null, 1, 1);

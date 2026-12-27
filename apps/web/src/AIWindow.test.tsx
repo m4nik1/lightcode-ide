@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
   getAllThreads: { query: vi.fn() },
   addThread: { mutate: vi.fn() },
   deleteThread: { mutate: vi.fn() },
+  setThreadSettled: { mutate: vi.fn() },
   addProject: { mutate: vi.fn() },
   listDirectories: { query: vi.fn() },
 }));
@@ -41,7 +42,7 @@ const projects = [
 ];
 const thread = {
   id: "1", name: "Discuss", project_id: "b", project_path: "C:\\Beta",
-  project_name: "Beta", model: "gpt-6.3-astra", running: false,
+  project_name: "Beta", model: "gpt-6.3-astra", running: false, settled: false,
 };
 const home = { path: "/home", parent: "/", directories: [{ name: "repo", path: "/home/repo" }] };
 const repo = { path: "/home/repo", parent: "/home", directories: [] };
@@ -110,7 +111,7 @@ test("failed deletion keeps the chat open until a confirmed context menu deletio
   mount();
   const row = await chatRow();
   fireEvent.click(row);
-  fireEvent.keyDown(button("Options for Discuss"), { key: "Enter" });
+  fireEvent.contextMenu(row);
   fireEvent.click(await screen.findByRole("menuitem", { name: "Delete chat" }));
   await screen.findByRole("alertdialog");
   expect(api.deleteThread.mutate).not.toHaveBeenCalled();
@@ -129,12 +130,38 @@ test("failed deletion keeps the chat open until a confirmed context menu deletio
 test("a chat that is replying can't be deleted", async () => {
   api.getAllThreads.query.mockResolvedValue([{ ...thread, running: true }]);
   mount();
-  await chatRow();
-  fireEvent.keyDown(button("Options for Discuss"), { key: "Enter" });
+  fireEvent.contextMenu(await chatRow());
   const item = await screen.findByRole("menuitem", { name: /Stop the reply before deleting/ });
   expect(item.getAttribute("aria-disabled")).toBe("true");
   fireEvent.click(item);
   expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+test("settling moves a chat into the Settled dropdown and unsettling brings it back", async () => {
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  let settled = false;
+  api.getAllThreads.query.mockImplementation(async () => [
+    { ...thread, settled }, { ...thread, id: "2", name: "Other" },
+  ]);
+  api.setThreadSettled.mutate.mockImplementation(async (input) => { settled = input.settled; });
+  api.setThreadSettled.mutate.mockRejectedValueOnce(new Error("offline"));
+  mount();
+  fireEvent.click(await chatRow());
+  expect(screen.queryByRole("button", { name: /^Settled/ })).toBeNull();
+  click("Settle Discuss");
+  expect((await screen.findByRole("alert")).textContent).toContain("Couldn't move this chat");
+  expect(error).toHaveBeenCalledWith("Failed to settle chat", expect.any(Error));
+  click("Settle Discuss");
+  const dropdown = await screen.findByRole("button", { name: /^Settled/ });
+  expect(api.setThreadSettled.mutate).toHaveBeenLastCalledWith({ threadID: "1", settled: true });
+  expect(dropdown.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("button", { name: /^Discuss/ })).toBeNull();
+  expect(banner()).toBe("BetaDiscuss");
+  fireEvent.click(dropdown);
+  await chatRow();
+  click("Unsettle Discuss");
+  await waitFor(() => expect(screen.queryByRole("button", { name: /^Settled/ })).toBeNull());
+  expect(button("Settle Discuss")).toBeTruthy();
 });
 
 test("retrying a failed list allows creation in the default or an explicit project", async () => {

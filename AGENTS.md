@@ -14,3 +14,8 @@
 - Keep the styling minimal, like shadcn/Vercel: neutral colors, clean type, plain bordered code blocks, diffs with green/red lines.
 - Structure the page for reading: a short summary up top, explanation next to each code snippet, collapse very long code, end with how to verify.
 - Show the page inline in the thread, and keep the chat reply short.
+
+## Implementation Rules
+
+- Write tests after implementing features.
+- Do not implement code related to selectors or document selector.

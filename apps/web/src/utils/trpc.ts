@@ -17,6 +17,7 @@ export type ThreadListRow = {
   project_path: string;
   model: string | null;
   running: boolean;
+  settled: boolean;
 };
 
 export type MessageRow = {
@@ -79,6 +80,9 @@ type Router = {
     }) => Promise<{ id: string; name: string }>;
   };
   deleteThread: { mutate: (input: { threadID: string }) => Promise<unknown> };
+  setThreadSettled: {
+    mutate: (input: { threadID: string; settled: boolean }) => Promise<unknown>;
+  };
   loadMessages: {
     query: (input: { threadID: string }) => Promise<MessageRow[]>;
   };

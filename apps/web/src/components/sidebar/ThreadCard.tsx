@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CircleAlert, LoaderCircle, MoreHorizontal, Trash2 } from "lucide-react";
+import { CircleAlert, LoaderCircle, Trash2 } from "lucide-react";
 import { TRPCClientError } from "@trpc/client";
 import { ContextMenu } from "radix-ui";
 import { cn } from "../../lib/utils";
@@ -9,12 +9,6 @@ import { useThreads } from "@/context/useThreads";
 import { useAIChat } from "@/context/useAIChat";
 import { AI_MODEL_IDS } from "@/lib/aiModelConfig";
 import { modelIcon, modelLabel } from "@/lib/models";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 
 // Deleting a chat mid-reply would drop its stop handle, so the item is
@@ -42,16 +36,15 @@ function DeleteItemLabel({ running }: { running: boolean }) {
   );
 }
 
-// Shown under the row when a delete is refused or doesn't reach the server.
-const DELETE_FAILED =
-  "Couldn't delete this chat. Check that the Novus server is running.";
+const SETTLE_FAILED =
+  "Couldn't move this chat. Check that the Novus server is running.";
 
 function deleteFailedCause(error: unknown): string {
   // The server refuses while a reply is running, with copy meant for the user.
   if (error instanceof TRPCClientError && error.data?.code === "CONFLICT") {
     return error.message;
   }
-  return DELETE_FAILED;
+  return "Couldn't delete this chat. Check that the Novus server is running.";
 }
 
 type ThreadCardProps = {
@@ -61,18 +54,12 @@ type ThreadCardProps = {
 };
 
 export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
-  const { currentThread, setThread, deleteThread } = useThreads();
+  const { currentThread, setThread, deleteThread, setThreadSettled } =
+    useThreads();
   const { model, modelSet, turningThreadID } = useAIChat();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const itemRef = useRef<HTMLLIElement>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const rowRef = useRef<HTMLButtonElement>(null);
-  const optionsRef = useRef<HTMLButtonElement>(null);
-  // The menu item that opened the dialog unmounts, so focus goes back to the
-  // control the menu belonged to: the row (context menu) or the options button.
-  // Both stay mounted while the delete is in flight, so a refused delete
-  // leaves focus where it was.
-  const confirmReturnRef = useRef<HTMLButtonElement | null>(null);
 
   // The server only reports a reply running once its stream has begun; this
   // window knows the moment the message is sent.
@@ -81,56 +68,40 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
   // "Stop the reply first" is stale once the reply ends.
   const wasRunning = useRef(running);
   useEffect(() => {
-    if (wasRunning.current && !running) setDeleteError(null);
+    if (wasRunning.current && !running) setActionError(null);
     wasRunning.current = running;
   }, [running]);
 
-  function askToDelete(from: HTMLButtonElement | null) {
-    confirmReturnRef.current = from;
-    setDeleteError(null);
+  function askToDelete() {
+    setActionError(null);
     setConfirmDelete(true);
   }
   const isSelected = currentThread?.id === thread.id;
+  const settleLabel = thread.settled ? "Unsettle" : "Settle";
   const ModelLogo = modelIcon(thread.model);
 
-  // Where focus goes once this row is removed: the next chat, else the
-  // previous one, else New chat.
-  function nextFocusTarget() {
-    const rows = Array.from(
-      document.querySelectorAll<HTMLButtonElement>(
-        "#chat-sidebar [data-thread-row]",
-      ),
-    );
-    const index = rows.indexOf(rowRef.current as HTMLButtonElement);
-    return (
-      (index === -1 ? undefined : (rows[index + 1] ?? rows[index - 1])) ??
-      document.querySelector<HTMLButtonElement>("#chat-sidebar [data-new-chat]")
-    );
-  }
-
-  function handleConfirm() {
-    void handleDelete(nextFocusTarget());
-  }
-
-  async function handleDelete(focusAfter: HTMLElement | null) {
+  async function handleDelete() {
     try {
       await deleteThread(thread.id);
     } catch (error) {
-      // The row stays; the cause shows under it and focus stays on its opener.
+      // The row stays; the cause shows under it.
       console.error("Failed to delete chat", error);
-      setDeleteError(deleteFailedCause(error));
-      return;
+      setActionError(deleteFailedCause(error));
     }
-    // This row is about to unmount; move focus on if it's still here (or
-    // already lost), but not if the user has moved elsewhere meanwhile.
-    const active = document.activeElement;
-    const focusIsHere =
-      !active || active === document.body || itemRef.current?.contains(active);
-    if (focusIsHere && focusAfter?.isConnected) focusAfter.focus();
+  }
+
+  async function handleSettle() {
+    setActionError(null);
+    try {
+      await setThreadSettled(thread.id, !thread.settled);
+    } catch (error) {
+      console.error("Failed to settle chat", error);
+      setActionError(SETTLE_FAILED);
+    }
   }
 
   function open() {
-    setDeleteError(null);
+    setActionError(null);
     setThread({
       id: thread.id,
       title: thread.name,
@@ -145,18 +116,18 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
   }
 
   return (
-    <li ref={itemRef} className="group">
+    <li className="group">
       <div className="relative">
         <ContextMenu.Root>
           <ContextMenu.Trigger asChild>
             <button
               ref={rowRef}
               type="button"
-              data-thread-row
               aria-current={isSelected ? "page" : undefined}
               onClick={open}
               className={cn(
-                "flex w-full select-none items-center rounded-lg py-2 pr-11 pl-3 text-left transition-colors focus-visible:-outline-offset-2",
+                "flex w-full select-none items-center rounded-lg py-2 pl-3 text-left transition-colors focus-visible:-outline-offset-2",
+                thread.settled ? "pr-20" : "pr-16",
                 isSelected ? "bg-surface-active" : "hover:bg-surface-hover",
               )}
             >
@@ -189,12 +160,14 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
             </button>
           </ContextMenu.Trigger>
           <ContextMenu.Portal>
-            <ContextMenu.Content className={cn(ui.menuContent, ui.menuMotion, "z-50 min-w-40")}>
+            <ContextMenu.Content
+              className={cn(ui.menuContent, ui.menuMotion, "z-50 min-w-40")}
+            >
               <ContextMenu.Item
                 aria-disabled={running || undefined}
                 onSelect={(event) => {
                   if (running) return event.preventDefault();
-                  askToDelete(rowRef.current);
+                  askToDelete();
                 }}
                 className={cn(
                   ui.menuItem,
@@ -209,52 +182,39 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
         </ContextMenu.Root>
 
         {/* A sibling of the row (buttons can't nest). Shown on hover, focus,
-            the open chat, and always on touch screens. A 32px target; the row's
-            pr-11 (44px) keeps titles clear of it (4px inset + 32px + 8px gap). */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              ref={optionsRef}
-              type="button"
-              aria-label={`Options for ${thread.name}`}
-              className={cn(
-                ui.iconButton,
-                "absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100",
-                isSelected && "opacity-100",
-              )}
-            >
-              <MoreHorizontal aria-hidden className="size-4" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="right" className={cn(ui.menuContent, "w-44")}>
-            <DropdownMenuItem
-              aria-disabled={running || undefined}
-              onSelect={(event) => {
-                if (running) return event.preventDefault();
-                askToDelete(optionsRef.current);
-              }}
-              className={cn(ui.menuItem, deleteItemClass)}
-            >
-              <DeleteItemLabel running={running} />
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            the open chat, and always on touch screens. The row's right padding
+            keeps titles clear of it. */}
+        <button
+          type="button"
+          aria-label={`${settleLabel} ${thread.name}`}
+          onClick={() => void handleSettle()}
+          className={cn(
+            ui.secondaryButton,
+            "absolute top-1/2 right-2 h-6 -translate-y-1/2 rounded-md px-2 text-[12px] text-fg-secondary opacity-0 hover:text-fg group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100",
+            isSelected && "opacity-100",
+          )}
+        >
+          {settleLabel}
+        </button>
       </div>
 
-      {deleteError && (
+      {actionError && (
         <p
           role="alert"
           className="m-0 flex items-start gap-1.5 px-3 pt-0.5 pb-1.5 text-[12px] leading-4 text-fg-secondary"
         >
-          <CircleAlert aria-hidden className="mt-px size-3 shrink-0 text-danger" />
-          <span>{deleteError}</span>
+          <CircleAlert
+            aria-hidden
+            className="mt-px size-3 shrink-0 text-danger"
+          />
+          <span>{actionError}</span>
         </p>
       )}
 
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        returnFocusRef={confirmReturnRef}
+        returnFocusRef={rowRef}
         title="Delete this chat?"
         description={
           <>
@@ -264,7 +224,7 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
         }
         confirmLabel="Delete chat"
         tone="danger"
-        onConfirm={handleConfirm}
+        onConfirm={() => void handleDelete()}
       />
     </li>
   );

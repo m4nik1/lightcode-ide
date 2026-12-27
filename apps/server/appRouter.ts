@@ -10,6 +10,7 @@ import {
   getAllThreads,
   type ThreadListRecord,
   loadMessagesFromThread,
+  setThreadSettled,
 } from "./database/lightQueries.ts";
 import lightSpeedSearch from "./lightspeedSearch.ts";
 import { FileFinder } from "@ff-labs/fff-node";
@@ -177,12 +178,19 @@ export const createAppRouter = (threadService: ThreadService, lightSearch : ligh
       return threadService.deleteThread(input.threadID)
     }),
 
+  setThreadSettled: publicProcedure
+    .input(z.object({ threadID: z.string(), settled: z.boolean() }))
+    .mutation(({ input }) => {
+      setThreadSettled(input.threadID, input.settled);
+    }),
+
   getAllThreads: publicProcedure
     .query(() => {
       const threads = getAllThreads.all() as ThreadListRecord[];
 
       return threads.map((thread) => ({
         ...thread,
+        settled: thread.settled === 1,
         running: threadService.runningThreadIDs.has(thread.id),
       }));
     }),

@@ -4,6 +4,7 @@ import { ui } from "../../theme";
 import { cn } from "../../lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { ThreadCard } from "./ThreadCard";
+import { SettledThreads } from "./SettledThreads";
 import { trpcClient } from "../../utils/trpc";
 import { useProjects } from "../../context/useProjects";
 import { useNewChat } from "../../context/useNewChat";
@@ -84,6 +85,8 @@ export default function AISidebar({
       query.state.data?.some(({ running }) => running) ? 1500 : false,
   });
   const threads = getThreads.data ?? [];
+  const activeThreads = threads.filter((thread) => !thread.settled);
+  const settledThreads = threads.filter((thread) => thread.settled);
 
   function startChat(projectId?: string) {
     void handleNewChat(projectId);
@@ -164,16 +167,13 @@ export default function AISidebar({
           </p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-            {threads.map((thread) => (
-              <ThreadCard
-                key={thread.id}
-                thread={thread}
-                onOpen={onNavigate}
-              />
+            {activeThreads.map((thread) => (
+              <ThreadCard key={thread.id} thread={thread} onOpen={onNavigate} />
             ))}
           </ul>
         )}
       </div>
+      <SettledThreads threads={settledThreads} onOpen={onNavigate} />
       {isFolderPickerOpen && (
         <FolderPickerDialog
           onCancel={() => setFolderPickerOpen(false)}
