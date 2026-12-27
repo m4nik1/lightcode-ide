@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { CircleAlert, LoaderCircle, MoreHorizontal, Trash2 } from "lucide-react";
+import {
+  CircleAlert,
+  LoaderCircle,
+  MessageSquareDashed,
+  MoreHorizontal,
+  Trash2,
+} from "lucide-react";
 import { TRPCClientError } from "@trpc/client";
 import { cn } from "../../lib/utils";
 import type { ThreadListRow } from "../../utils/trpc";
@@ -21,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { RelativeTime } from "./RelativeTime";
 
 // Deleting a chat mid-reply would drop its stop handle, so the item is
 // unavailable until the reply ends (the server refuses it too). It stays
@@ -163,23 +170,24 @@ export function ThreadCard({ thread, settingsOpen, onOpen }: ThreadCardProps) {
                 aria-current={isSelected ? "page" : undefined}
                 onClick={open}
                 className={cn(
-                  "flex w-full select-none items-center rounded-lg px-3 py-2 text-left transition-colors focus-visible:-outline-offset-2",
+                  "flex w-full select-none items-center rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:-outline-offset-2",
                   isSelected ? "bg-surface-active" : "hover:bg-surface-hover",
                 )}
               />
             }
           >
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span
-                className={cn(
-                  "truncate pr-7 text-[13px] leading-5",
-                  isSelected ? "font-medium text-fg" : "text-fg-secondary",
-                )}
-              >
-                {thread.name}
-              </span>
-              <span className="flex min-w-0 items-center justify-between gap-2 text-[12px] leading-4 text-fg-muted">
-                <span className="truncate">{thread.project_name}</span>
+            {/* The title comes first in the DOM so the row is announced by its
+                name; `order` puts the project line above it. */}
+            <span className="flex min-w-0 flex-1 flex-col text-[12px] leading-4 text-fg-disabled">
+              <span className="order-1 mt-1.5 flex min-w-0 items-center gap-2">
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate text-[14px] leading-5",
+                    isSelected ? "font-medium text-fg" : "text-fg-secondary",
+                  )}
+                >
+                  {thread.name}
+                </span>
                 <span className="sr-only">
                   {running
                     ? ", Responding"
@@ -188,11 +196,25 @@ export function ThreadCard({ thread, settingsOpen, onOpen }: ThreadCardProps) {
                 {running ? (
                   <LoaderCircle
                     aria-hidden
-                    className="size-3 shrink-0 animate-spin text-accent-text"
+                    className="size-3.5 shrink-0 animate-spin text-accent-text"
                   />
                 ) : (
-                  <ModelLogo aria-hidden className="size-3 shrink-0" />
+                  <ModelLogo aria-hidden className="size-3.5 shrink-0 dark:opacity-70" />
                 )}
+              </span>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <MessageSquareDashed aria-hidden className="size-3.5 shrink-0" />
+                <span className="sr-only">, </span>
+                <span className="min-w-0 flex-1 truncate">
+                  {thread.project_name}
+                </span>
+                <span className="sr-only">, </span>
+                {/* Gives its place to the options button, except on touch
+                    screens, where both stay visible side by side. */}
+                <RelativeTime
+                  timestamp={thread.created_at}
+                  className="shrink-0 tabular-nums [@media(hover:hover)]:group-hover:opacity-0 [@media(hover:hover)]:group-has-focus-visible:opacity-0 [@media(hover:hover)]:group-has-data-popup-open:opacity-0 [@media(hover:none)]:mr-5"
+                />
               </span>
             </span>
           </ContextMenuTrigger>
@@ -212,10 +234,9 @@ export function ThreadCard({ thread, settingsOpen, onOpen }: ThreadCardProps) {
           </ContextMenuContent>
         </ContextMenu>
 
-        {/* A sibling of the row (buttons can't nest). Shown on hover, focus,
-            the open chat, and always on touch screens. Aligned to the top-right
-            title line (24px target at 6px inset; title pr-7 keeps it clear) so
-            the bottom-right AI icon stays unobstructed. */}
+        {/* A sibling of the row (buttons can't nest). Takes the time's place on
+            hover, keyboard focus and while a menu is open; always shown on
+            touch screens. A 24px target centered on the project line. */}
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -224,10 +245,7 @@ export function ThreadCard({ thread, settingsOpen, onOpen }: ThreadCardProps) {
                 variant="ghost"
                 size="icon-sm"
                 aria-label={`Options for ${thread.name}`}
-                className={cn(
-                  "absolute top-1.5 right-1.5 text-fg-muted opacity-0 hover:text-fg group-focus-within:opacity-100 group-hover:opacity-100 data-popup-open:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100",
-                  isSelected && "opacity-100",
-                )}
+                className="absolute top-1.5 right-1.5 text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 group-has-focus-visible:opacity-100 group-has-data-popup-open:opacity-100 [@media(hover:none)]:opacity-100"
               />
             }
           >

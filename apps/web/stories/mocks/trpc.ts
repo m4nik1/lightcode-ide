@@ -19,6 +19,7 @@ function threadRow(
   name: string,
   project: ProjectRow,
   model: string | null,
+  minutesAgo = 0,
   running = false,
 ): ThreadListRow {
   return {
@@ -27,7 +28,7 @@ function threadRow(
     project_id: project.id,
     project_name: project.name,
     project_path: project.path,
-    created_at: 0,
+    created_at: Date.now() - minutesAgo * 60_000,
     model,
     running,
   };
@@ -35,9 +36,9 @@ function threadRow(
 
 export const threads: ThreadListRow[] = [
   threadRow("t-sidebar", "Tidy up the sidebar spacing", projects[0], "claude-opus-5-6"),
-  threadRow("t-migrate", "Explain the thread migration", projects[0], "gpt-6.2-sol", true),
-  threadRow("t-hero", "Rewrite the hero copy for the spring launch page", projects[1], "claude-haiku-5-5"),
-  threadRow("t-new", "Untitled chat", projects[1], null),
+  threadRow("t-migrate", "Explain the thread migration", projects[0], "gpt-6.2-sol", 12, true),
+  threadRow("t-hero", "Rewrite the hero copy for the spring launch page", projects[1], "claude-haiku-5-5", 60),
+  threadRow("t-new", "Untitled chat", projects[1], null, 3 * 24 * 60),
 ];
 
 export const sampleReply = `The spacing comes from **two places**, so the rows never line up:

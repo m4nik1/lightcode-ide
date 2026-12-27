@@ -66,6 +66,7 @@ const projects = [
 const thread = {
   id: "1", name: "Discuss", project_id: "b", project_path: "C:\\Beta",
   project_name: "Beta", model: "gpt-6.3-astra", running: false,
+  created_at: Date.now() - 3_600_000,
 };
 const home = { path: "/home", parent: "/", directories: [{ name: "repo", path: "/home/repo" }] };
 const repo = { path: "/home/repo", parent: "/home", directories: [] };
@@ -115,6 +116,7 @@ test("opening a chat restores its model, breadcrumb and default project for shor
   mount();
   expect(screen.getByText("Loading chats")).toBeTruthy();
   const row = await chatRow();
+  for (const detail of ["Beta", "1h"]) expect(row.textContent).toContain(detail);
   expect(screen.getByRole("button", { name: /^Busy.*Responding/ })).toBeTruthy();
   expect(screen.getByText("gpt-6-luna")).toBeTruthy();
   fireEvent.click(row);
