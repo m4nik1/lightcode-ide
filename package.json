@@ -28,6 +28,8 @@
     "web": "npm run dev -w @novus/web",
     "web:build": "npm run build -w @novus/web",
     "web:preview": "npm run preview -w @novus/web",
+    "storybook": "npm run storybook -w @novus/web",
+    "storybook:build": "npm run storybook:build -w @novus/web",
     "test": "npm run test --workspaces --if-present",
     "coverage": "npm run coverage --workspaces --if-present",
     "test:e2e": "playwright test"

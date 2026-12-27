@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { CircleAlert, LoaderCircle, MoreHorizontal, Trash2 } from "lucide-react";
 import { TRPCClientError } from "@trpc/client";
-import { ContextMenu } from "radix-ui";
 import { cn } from "../../lib/utils";
-import { ui } from "../../theme";
 import type { ThreadListRow } from "../../utils/trpc";
 import { useThreads } from "@/context/useThreads";
 import { useAIChat } from "@/context/useAIChat";
 import { AI_MODEL_IDS } from "@/lib/aiModelConfig";
 import { modelIcon, modelLabel } from "@/lib/models";
+import { Button } from "../ui/button";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "../ui/context-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,22 +23,21 @@ import {
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 
 // Deleting a chat mid-reply would drop its stop handle, so the item is
-// unavailable until the reply ends (the server refuses it too). It stays focusable (aria-disabled, not
-// disabled) so keyboard and screen-reader users still reach the hint. Disabled text uses fg-disabled at full
-// opacity (>=4.5:1) instead of the primitives' opacity-50, so the hint stays
-// readable. Highlighted, the text darkens to danger-hover, which keeps 4.5:1
-// on bg-surface-active in both themes (plain danger is 4.28:1 in light).
+// unavailable until the reply ends (the server refuses it too). It stays
+// focusable (aria-disabled, not disabled) so keyboard and screen-reader users
+// still reach the hint. Disabled text uses fg-disabled at full opacity (>=4.5:1)
+// so the hint stays readable.
 const deleteItemClass =
-  "items-start text-danger focus:text-danger-hover aria-disabled:cursor-not-allowed aria-disabled:text-fg-disabled aria-disabled:focus:text-fg-disabled";
+  "items-start aria-disabled:cursor-not-allowed aria-disabled:text-fg-disabled aria-disabled:focus:bg-accent aria-disabled:focus:text-fg-disabled aria-disabled:data-highlighted:bg-accent aria-disabled:data-highlighted:text-fg-disabled aria-disabled:*:[svg]:text-fg-disabled";
 
 function DeleteItemLabel({ running }: { running: boolean }) {
   return (
     <>
-      <Trash2 aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <Trash2 aria-hidden className="mt-0.5 size-3.5 shrink-0" />
       <span className="flex flex-col">
         Delete chat
         {running && (
-          <span className="text-[12px] leading-4 text-fg-disabled">
+          <span className="text-[11px] leading-4 text-fg-disabled">
             Stop the reply before deleting
           </span>
         )}
@@ -56,11 +60,13 @@ function deleteFailedCause(error: unknown): string {
 
 type ThreadCardProps = {
   thread: ThreadListRow;
+  /** Settings covers the chat, so the open chat isn't the current page. */
+  settingsOpen?: boolean;
   /** Called after this chat is opened (closes the narrow drawer). */
   onOpen?: () => void;
 };
 
-export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
+export function ThreadCard({ thread, settingsOpen, onOpen }: ThreadCardProps) {
   const { currentThread, setThread, deleteThread } = useThreads();
   const { model, modelSet, turningThreadID } = useAIChat();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -90,7 +96,7 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
     setDeleteError(null);
     setConfirmDelete(true);
   }
-  const isSelected = currentThread?.id === thread.id;
+  const isSelected = !settingsOpen && currentThread?.id === thread.id;
   const ModelLogo = modelIcon(thread.model);
 
   // Where focus goes once this row is removed: the next chat, else the
@@ -147,93 +153,95 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
   return (
     <li ref={itemRef} className="group">
       <div className="relative">
-        <ContextMenu.Root>
-          <ContextMenu.Trigger asChild>
-            <button
-              ref={rowRef}
-              type="button"
-              data-thread-row
-              aria-current={isSelected ? "page" : undefined}
-              onClick={open}
-              className={cn(
-                "flex w-full select-none items-center rounded-lg py-2 pr-11 pl-3 text-left transition-colors focus-visible:-outline-offset-2",
-                isSelected ? "bg-surface-active" : "hover:bg-surface-hover",
-              )}
-            >
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span
-                  className={cn(
-                    "truncate text-[13px] leading-5",
-                    isSelected ? "font-medium text-fg" : "text-fg-secondary",
-                  )}
-                >
-                  {thread.name}
-                </span>
-                <span className="flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-fg-muted">
-                  <span className="sr-only">
-                    {running
-                      ? "Responding, "
-                      : `${modelLabel(thread.model) ?? "No messages yet"}, `}
-                  </span>
-                  {running ? (
-                    <LoaderCircle
-                      aria-hidden
-                      className="size-3 shrink-0 animate-spin text-accent-text"
-                    />
-                  ) : (
-                    <ModelLogo aria-hidden className="size-3 shrink-0" />
-                  )}
-                  <span className="truncate">{thread.project_name}</span>
-                </span>
-              </span>
-            </button>
-          </ContextMenu.Trigger>
-          <ContextMenu.Portal>
-            <ContextMenu.Content className={cn(ui.menuContent, ui.menuMotion, "z-50 min-w-40")}>
-              <ContextMenu.Item
-                aria-disabled={running || undefined}
-                onSelect={(event) => {
-                  if (running) return event.preventDefault();
-                  askToDelete(rowRef.current);
-                }}
+        <ContextMenu>
+          <ContextMenuTrigger
+            render={
+              <button
+                ref={rowRef}
+                type="button"
+                data-thread-row
+                aria-current={isSelected ? "page" : undefined}
+                onClick={open}
                 className={cn(
-                  ui.menuItem,
-                  "flex cursor-default select-none items-center gap-2 outline-hidden",
-                  deleteItemClass,
+                  "flex w-full select-none items-center rounded-lg py-2 pr-11 pl-3 text-left transition-colors focus-visible:-outline-offset-2",
+                  isSelected ? "bg-surface-active" : "hover:bg-surface-hover",
+                )}
+              />
+            }
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span
+                className={cn(
+                  "truncate text-[13px] leading-5",
+                  isSelected ? "font-medium text-fg" : "text-fg-secondary",
                 )}
               >
-                <DeleteItemLabel running={running} />
-              </ContextMenu.Item>
-            </ContextMenu.Content>
-          </ContextMenu.Portal>
-        </ContextMenu.Root>
+                {thread.name}
+              </span>
+              <span className="flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-fg-muted">
+                <span className="sr-only">
+                  {running
+                    ? "Responding, "
+                    : `${modelLabel(thread.model) ?? "No messages yet"}, `}
+                </span>
+                {running ? (
+                  <LoaderCircle
+                    aria-hidden
+                    className="size-3 shrink-0 animate-spin text-accent-text"
+                  />
+                ) : (
+                  <ModelLogo aria-hidden className="size-3 shrink-0" />
+                )}
+                <span className="truncate">{thread.project_name}</span>
+              </span>
+            </span>
+          </ContextMenuTrigger>
+          <ContextMenuContent className="min-w-44">
+            <ContextMenuItem
+              variant="destructive"
+              closeOnClick={!running}
+              aria-disabled={running || undefined}
+              onClick={() => {
+                if (running) return;
+                askToDelete(rowRef.current);
+              }}
+              className={deleteItemClass}
+            >
+              <DeleteItemLabel running={running} />
+            </ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenu>
 
         {/* A sibling of the row (buttons can't nest). Shown on hover, focus,
             the open chat, and always on touch screens. A 32px target; the row's
             pr-11 (44px) keeps titles clear of it (4px inset + 32px + 8px gap). */}
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              ref={optionsRef}
-              type="button"
-              aria-label={`Options for ${thread.name}`}
-              className={cn(
-                ui.iconButton,
-                "absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100",
-                isSelected && "opacity-100",
-              )}
-            >
-              <MoreHorizontal aria-hidden className="size-4" />
-            </button>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                ref={optionsRef}
+                variant="ghost"
+                size="icon-lg"
+                aria-label={`Options for ${thread.name}`}
+                className={cn(
+                  "absolute top-1/2 right-1 -translate-y-1/2 text-fg-muted opacity-0 hover:text-fg group-focus-within:opacity-100 group-hover:opacity-100 data-popup-open:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100",
+                  isSelected && "opacity-100",
+                )}
+              />
+            }
+          >
+            <MoreHorizontal aria-hidden className="size-4" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="right" className={cn(ui.menuContent, "w-44")}>
+          <DropdownMenuContent align="start" side="right" className="w-48">
             <DropdownMenuItem
+              variant="destructive"
+              closeOnClick={!running}
               aria-disabled={running || undefined}
-              onSelect={(event) => {
-                if (running) return event.preventDefault();
+              onClick={() => {
+                if (running) return;
                 askToDelete(optionsRef.current);
               }}
-              className={cn(ui.menuItem, deleteItemClass)}
+              className={deleteItemClass}
             >
               <DeleteItemLabel running={running} />
             </DropdownMenuItem>

@@ -17,7 +17,7 @@ const shell = vi.hoisted(() => ({
   external: vi.fn(),
   overlay: vi.fn(),
   windowOpen: vi.fn(),
-  theme: { shouldUseDarkColors: false, on: vi.fn() },
+  theme: { shouldUseDarkColors: false, themeSource: "system", on: vi.fn() },
   handlers: new Map<string, (...args: any[]) => any>(),
   packaged: false,
   squirrel: false,
@@ -87,6 +87,7 @@ beforeEach(() => {
   shell.packaged = false;
   shell.squirrel = false;
   shell.theme.shouldUseDarkColors = false;
+  shell.theme.themeSource = "system";
   shell.stopServer.mockResolvedValue(undefined);
   vi.stubEnv("LIGHTCODE_CODEX_PATH", "/dev/codex");
   vi.stubGlobal("MAIN_WINDOW_VITE_DEV_SERVER_URL", "http://localhost:5173");
@@ -199,6 +200,44 @@ it("recolors the Linux title bar when the system theme changes", async () => {
   );
 });
 
+it("paints the window buttons and native UI in the theme the web app reports", async () => {
+  platform("linux", "x64");
+  await import("../src/main");
+  // Before there is a window, the choice is kept for its first paint
+  fire("theme:set", {}, "dark");
+  expect(shell.overlay).not.toHaveBeenCalled();
+  await fire("ready");
+  expect(shell.create).toHaveBeenCalledWith(
+    expect.objectContaining({
+      titleBarOverlay: { color: "#09090b", symbolColor: "#fafafa", height: 44 },
+    }),
+  );
+  for (const [theme, color, symbolColor, source] of [
+    ["novus", "#0b1414", "#f4efe3", "dark"],
+    ["light", "#f6f6f3", "#102221", "light"],
+    ["dark", "#09090b", "#fafafa", "dark"],
+  ]) {
+    fire("theme:set", {}, theme);
+    expect(shell.overlay).toHaveBeenLastCalledWith({ color, symbolColor, height: 44 });
+    expect(shell.theme.themeSource).toBe(source);
+  }
+  // The system changing no longer matters, and unknown themes are ignored
+  shell.theme.on.mock.calls[0][1]();
+  expect(shell.overlay).toHaveBeenLastCalledWith(expect.objectContaining({ color: "#09090b" }));
+  const calls = shell.overlay.mock.calls.length;
+  for (const theme of ["sepia", "toString", null]) fire("theme:set", {}, theme);
+  expect(shell.overlay).toHaveBeenCalledTimes(calls);
+  expect(shell.theme.themeSource).toBe("dark");
+});
+
+it("sets only the native mode on macOS, which has no title bar overlay", async () => {
+  await import("../src/main");
+  await fire("ready");
+  fire("theme:set", {}, "light");
+  expect(shell.theme.themeSource).toBe("light");
+  expect(shell.overlay).not.toHaveBeenCalled();
+});
+
 it("quits on Squirrel startup and resolves the packaged Windows executable", async () => {
   shell.squirrel = true;
   shell.packaged = true;
@@ -218,12 +257,14 @@ it("rejects unsupported packaged targets", async () => {
   );
 });
 
-it("exposes only the folder picker through preload", async () => {
+it("exposes only the folder picker and theme through preload", async () => {
   await import("../src/preload");
   const [name, api] = shell.expose.mock.calls[0];
   expect(name).toBe("electronAPI");
-  expect(Object.keys(api)).toEqual(["openFolder"]);
+  expect(Object.keys(api)).toEqual(["openFolder", "setTheme"]);
   shell.invoke.mockResolvedValueOnce({ filePaths: ["/repo"] });
   expect(await api.openFolder()).toEqual({ filePaths: ["/repo"] });
   expect(shell.invoke).toHaveBeenCalledWith("dialog.openFolder");
+  await api.setTheme("dark");
+  expect(shell.invoke).toHaveBeenCalledWith("theme:set", "dark");
 });

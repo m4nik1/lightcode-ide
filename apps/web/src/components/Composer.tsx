@@ -6,11 +6,11 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { CircleAlert, SquareIcon } from "lucide-react";
+import { ArrowUp, CircleAlert, SquareIcon } from "lucide-react";
+import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import ModelPicker from "./ModelPicker";
 import AccessPicker from "./AccessPicker";
-import SendArrowIcon from "./icons/SendArrowIcon";
 import { cn } from "../lib/utils";
 import { useAIChat } from "../context/useAIChat";
 import { useFileSearch } from "../context/useFileSearch";
@@ -24,14 +24,14 @@ import { CONTENT_COLUMN } from "./ChatView";
 const LISTBOX_ID = "file-mention-listbox";
 
 /**
- * Radix dialogs, alert dialogs and menus while open: they own the keyboard,
- * so window-level shortcuts stand aside. Matching data-state leaves out the
- * narrow sidebar drawer (role="dialog" with no data-state).
+ * Base UI dialogs, alert dialogs and menus while open: they own the keyboard,
+ * so window-level shortcuts stand aside. Matching data-open leaves out the
+ * narrow sidebar drawer (role="dialog" with no data-open).
  */
 export const OPEN_OVERLAY = [
-  '[role="dialog"][data-state="open"]',
-  '[role="alertdialog"][data-state="open"]',
-  '[role="menu"][data-state="open"]',
+  '[role="dialog"][data-open]',
+  '[role="alertdialog"][data-open]',
+  '[role="menu"][data-open]',
 ].join(", ");
 
 const BUSY_ELSEWHERE = "Novus is replying in another chat";
@@ -366,23 +366,23 @@ export default function Composer() {
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <AccessPicker disabled={!hasProject} />
             {isTurning ? (
-              <button
+              <Button
                 ref={actionButtonRef}
                 {...trackActionFocus}
-                type="button"
+                size="icon-lg"
                 onClick={stopTurn}
                 aria-disabled={isStopping || undefined}
                 aria-label={isStopping ? "Stopping response" : "Stop response"}
                 title={isStopping ? "Stopping…" : "Stop response (Esc)"}
-                className="ml-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary transition-[background-color,color,opacity] hover:bg-primary-hover aria-disabled:cursor-wait aria-disabled:bg-primary/50 aria-disabled:text-on-primary/60 aria-disabled:hover:bg-primary/50"
+                className="ml-1 size-9 rounded-full aria-disabled:cursor-wait aria-disabled:bg-primary/50 aria-disabled:text-on-primary/60 aria-disabled:hover:bg-primary/50"
               >
                 <SquareIcon aria-hidden className="size-3" fill="currentColor" />
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
                 ref={actionButtonRef}
                 {...trackActionFocus}
-                type="button"
+                size="icon-lg"
                 onClick={() => void handleSend()}
                 // Blocked only by a reply in another chat: stay focusable
                 // (handleSend no-ops) so the reason in the label is reachable.
@@ -390,10 +390,10 @@ export default function Composer() {
                 aria-disabled={onlyBusyElsewhere || undefined}
                 aria-label={isTurningElsewhere ? `Send message. ${BUSY_ELSEWHERE}` : "Send message"}
                 title={isTurningElsewhere ? BUSY_ELSEWHERE : "Send message (Enter)"}
-                className="ml-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary transition-[background-color,color,opacity] hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-35 aria-disabled:cursor-not-allowed aria-disabled:bg-primary/35 aria-disabled:text-on-primary/50 aria-disabled:hover:bg-primary/35"
+                className="ml-1 size-9 rounded-full disabled:cursor-not-allowed disabled:opacity-35 aria-disabled:cursor-not-allowed aria-disabled:bg-primary/35 aria-disabled:text-on-primary/50 aria-disabled:hover:bg-primary/35"
               >
-                <SendArrowIcon aria-hidden className="size-[18px]" />
-              </button>
+                <ArrowUp aria-hidden className="size-[18px]" strokeWidth={2.25} />
+              </Button>
             )}
           </div>
         </div>

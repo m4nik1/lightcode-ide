@@ -2,18 +2,45 @@
 /* Enter/exit keyframes for the Radix menus' animate-in / fade-in / zoom-in
    classes; the reduced-motion rule below neutralizes them. */
 @import "tw-animate-css";
-@import "@fontsource-variable/geist";
 @import "@fontsource-variable/jetbrains-mono";
 
 @theme inline {
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "SF Pro", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
-/* Novus palette, taken from the app icon: deep teal ink, cream, and the
-   sunset dot. The single source of truth for colors: theme.ts maps these to
-   utilities (bg-canvas, text-fg, ...). `static` keeps every variable emitted
-   so inline styles can reference them too. Light values live below. */
+/* The active theme is data-theme on <html>: "novus", "light" or "dark", set by
+   the boot script in index.html and then by ThemeProvider. Without it (storage
+   and scripts unavailable) the system preference decides. Both variants key off
+   that attribute, so dark: utilities follow the chosen theme, not the OS. */
+@custom-variant dark {
+  &:where(:root:is([data-theme="novus"], [data-theme="dark"]), :root:is([data-theme="novus"], [data-theme="dark"]) *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+/* :is rather than :where, so light values outrank the defaults they replace. */
+@custom-variant light {
+  &:is(:root[data-theme="light"], :root[data-theme="light"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: light) {
+    &:is(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+/* Novus theme (default): taken from the app icon — deep teal ink, cream, and
+   the sunset dot. The single source of truth for colors; shadcn base-mira
+   semantic tokens below map directly to these variables. `static` keeps every
+   variable emitted so inline styles can reference them too. Light and
+   Dark (neutral dark + white accent) overrides live below. */
 @theme static {
   --color-canvas: #0b1414;
   --color-surface: #111c1c;
@@ -49,20 +76,29 @@
   /* Modal overlay behind dialogs */
   --color-scrim: rgb(0 0 0 / 55%);
 
-  /* shadcn primitives in components/ui read these names */
+  /* shadcn base-mira semantic tokens, mapped to the Novus palette */
+  --color-background: var(--color-canvas);
+  --color-foreground: var(--color-fg);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-fg);
   --color-popover: var(--color-raised);
   --color-popover-foreground: var(--color-fg);
+  --color-primary-foreground: var(--color-on-primary);
+  --color-secondary: var(--color-surface-hover);
+  --color-secondary-foreground: var(--color-fg);
+  --color-muted: var(--color-surface-hover);
+  --color-muted-foreground: var(--color-fg-muted);
   --color-accent: var(--color-surface-active);
   --color-accent-foreground: var(--color-fg);
-  --color-muted-foreground: var(--color-fg-muted);
   --color-destructive: var(--color-danger);
-  --color-foreground: var(--color-fg);
+  --color-destructive-foreground: var(--color-on-danger);
+  --color-border: var(--color-line-strong);
   --color-input: var(--color-line-strong);
-  --color-border: var(--color-line);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
+/* Light theme: warm paper with teal ink and a terracotta accent. */
+:root {
+  @variant light {
     --color-canvas: #f6f6f3;
     --color-surface: #ffffff;
     --color-surface-hover: #ecece7;
@@ -92,23 +128,53 @@
     --shadow-popover: 0 12px 32px rgb(16 34 33 / 14%), 0 1px 2px rgb(16 34 33 / 8%);
     --shadow-composer: 0 6px 24px rgb(16 34 33 / 8%), 0 1px 2px rgb(16 34 33 / 6%);
     --color-scrim: rgb(16 34 33 / 32%);
+    color-scheme: light;
   }
 }
 
+/* Dark theme: neutral dark surfaces with a crisp white accent. */
+:root[data-theme="dark"] {
+  --color-canvas: #09090b;
+  --color-surface: #111113;
+  --color-surface-hover: #1a1a1e;
+  --color-surface-active: #242429;
+  --color-raised: #141417;
+  --color-line: rgb(255 255 255 / 9%);
+  --color-line-strong: rgb(255 255 255 / 17%);
+  --color-scrollbar: rgb(255 255 255 / 12%);
+  --color-scrollbar-hover: rgb(255 255 255 / 22%);
+  --color-fg: #fafafa;
+  --color-fg-secondary: #d4d4d8;
+  --color-fg-muted: #a1a1aa;
+  /* 4.75:1 on surface-active (#242429), keeping hints readable everywhere */
+  --color-fg-disabled: #8f8f98;
+  /* White accent: primary actions, focus rings, links, selection */
+  --color-primary: #ffffff;
+  --color-primary-hover: #e4e4e7;
+  --color-on-primary: #09090b;
+  --color-accent-text: #ffffff;
+  --color-ring: #ffffff;
+  --color-selection: rgb(255 255 255 / 14%);
+  --color-danger: #ff6b5e;
+  --color-danger-hover: #ff8478;
+  --color-on-danger: #09090b;
+  --color-warning: #f4c95d;
+  --color-warning-hover: #f8d885;
+  --shadow-popover: 0 16px 40px rgb(0 0 0 / 60%), inset 0 1px 0 rgb(255 255 255 / 6%);
+  --shadow-composer: 0 10px 32px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 6%);
+  --color-scrim: rgb(0 0 0 / 65%);
+  color-scheme: dark;
+}
+
 :root {
+  --secondary: var(--color-secondary);
+  --foreground: var(--color-foreground);
   color: var(--color-fg);
   color-scheme: dark;
   background: var(--color-canvas);
   font-family: var(--font-sans);
-  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-  }
 }
 
 html,
@@ -303,25 +369,23 @@ body {
   font: 600 9.5px/1 var(--font-mono);
 }
 
-/* Badge text is >=5:1 on its tint over the menu and hovered rows. */
+/* Badge text is >=4.6:1 on its tint over the menu, hovered and highlighted
+   rows, in every theme. */
 .file-mention-badge-ts {
-  color: #6fa4e8;
+  color: #82b1ee;
   background: rgb(63 127 207 / 16%);
+
+  @variant light {
+    color: #265c9f;
+  }
 }
 
 .file-mention-badge-js {
-  color: #d9b13e;
+  color: #dfb94a;
   background: rgb(202 165 51 / 18%);
-}
 
-/* Light: >=4.2:1 on the same tints over white and surface-hover. */
-@media (prefers-color-scheme: light) {
-  .file-mention-badge-ts {
-    color: #2a64ad;
-  }
-
-  .file-mention-badge-js {
-    color: #80620a;
+  @variant light {
+    color: #755908;
   }
 }
 
@@ -534,15 +598,23 @@ body {
   --hl-type: #9ccbd9;
   --hl-comment: var(--color-fg-muted);
   --hl-deletion: var(--color-danger-hover);
-}
 
-@media (prefers-color-scheme: light) {
-  .code-block {
+  @variant light {
     --hl-string: #1d6b57;
     --hl-literal: #8a5a00;
     --hl-type: #2a5f74;
     --hl-deletion: var(--color-danger);
   }
+}
+
+:root[data-theme="dark"] .code-block {
+  --hl-keyword: #ffffff;
+  --hl-string: #86efac;
+  --hl-literal: #fcd34d;
+  --hl-name: #e4e4e7;
+  --hl-type: #93c5fd;
+  --hl-comment: var(--color-fg-muted);
+  --hl-deletion: var(--color-danger-hover);
 }
 
 .code-block .hljs-keyword,

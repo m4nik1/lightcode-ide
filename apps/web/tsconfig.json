@@ -27,6 +27,8 @@
   },
   "include": [
     "src",
+    "stories",
+    ".storybook/**/*",
     "vite.config.mts"
   ],
   "exclude": [

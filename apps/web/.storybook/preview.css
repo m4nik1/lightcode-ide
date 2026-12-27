@@ -1,0 +1,9 @@
+@import "../src/index.css";
+@source "../stories";
+
+/* The app fills the window and never scrolls; story and docs pages do. */
+html body {
+  height: auto;
+  min-height: 100%;
+  overflow: auto;
+}

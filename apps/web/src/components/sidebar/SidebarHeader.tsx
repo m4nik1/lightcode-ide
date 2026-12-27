@@ -2,11 +2,14 @@ import type { ReactNode } from "react";
 import { CheckIcon, ChevronDownIcon, FolderPlus, SquarePen } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { shortcut } from "../../lib/platform";
-import { ui } from "../../theme";
 import type { ProjectRow } from "../../utils/trpc";
+import { Button } from "../ui/button";
+import { Kbd } from "../ui/kbd";
+import { Separator } from "../ui/separator";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -55,16 +58,17 @@ export function SidebarHeader({
       <div className="px-2 pt-1 pb-3">
         {!loading && projects.length === 0 ? (
           // No project to chat in yet: adding one is the only way forward
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="lg"
             onClick={onAddProject}
-            className={cn(ui.secondaryButton, "h-9 w-full")}
+            className="h-9 w-full gap-2"
           >
             <FolderPlus aria-hidden className="size-4" />
             Add project
-          </button>
+          </Button>
         ) : (
-          <div className="flex h-9 items-stretch rounded-lg border border-line-strong bg-surface">
+          <div className="flex h-9 items-stretch rounded-lg border border-border bg-surface">
             <button
               type="button"
               data-new-chat
@@ -75,61 +79,63 @@ export function SidebarHeader({
             >
               <SquarePen aria-hidden className="size-4 shrink-0 text-fg-muted" />
               <span className="min-w-0 flex-1 truncate">New chat</span>
-              <kbd className="shrink-0 font-sans text-[12px] font-normal text-fg-disabled">
+              <Kbd className="shrink-0 bg-transparent px-0 font-normal text-fg-disabled">
                 {NEW_CHAT_SHORTCUT}
-              </kbd>
+              </Kbd>
             </button>
-            <span aria-hidden className="my-1.5 w-px bg-line" />
+            <Separator orientation="vertical" className="my-1.5 bg-line" />
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  data-new-chat-menu
-                  aria-label="More ways to start: choose a project or add one"
-                  title="Choose a project or add one"
-                  className="group/trigger inline-flex w-9 shrink-0 items-center justify-center rounded-r-[7px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg data-[state=open]:bg-surface-hover data-[state=open]:text-fg"
-                >
-                  <ChevronDownIcon
-                    aria-hidden
-                    className="size-4 transition-transform group-data-[state=open]/trigger:rotate-180"
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-lg"
+                    data-new-chat-menu
+                    aria-label="More ways to start: choose a project or add one"
+                    title="Choose a project or add one"
+                    className="group/trigger h-full w-9 rounded-none rounded-r-[7px] text-fg-muted hover:text-fg"
                   />
-                </button>
+                }
+              >
+                <ChevronDownIcon
+                  aria-hidden
+                  className="size-4 transition-transform group-data-popup-open/trigger:rotate-180"
+                />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
                 sideOffset={6}
-                className={cn(ui.menuContent, "w-60")}
+                className="w-60"
               >
                 {projects.length > 0 && (
                   <>
-                    <DropdownMenuLabel className={ui.menuLabel}>
-                      New chat in
-                    </DropdownMenuLabel>
-                    {projects.map((project) => (
-                      <DropdownMenuItem
-                        key={project.id}
-                        title={project.path}
-                        onSelect={() => onNewChat(project.id)}
-                        className={ui.menuItem}
-                      >
-                        {project.id === defaultProject?.id ? (
-                          <CheckIcon aria-hidden className="size-4" />
-                        ) : (
-                          <span aria-hidden className="size-4 shrink-0" />
-                        )}
-                        <span className="min-w-0 truncate">
-                          {project.name}
-                          {project.id === defaultProject?.id && (
-                            <span className="sr-only"> (default)</span>
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel>New chat in</DropdownMenuLabel>
+                      {projects.map((project) => (
+                        <DropdownMenuItem
+                          key={project.id}
+                          title={project.path}
+                          onClick={() => onNewChat(project.id)}
+                        >
+                          {project.id === defaultProject?.id ? (
+                            <CheckIcon aria-hidden className="size-3.5" />
+                          ) : (
+                            <span aria-hidden className="size-3.5 shrink-0" />
                           )}
-                        </span>
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator className={ui.menuSeparator} />
+                          <span className="min-w-0 truncate">
+                            {project.name}
+                            {project.id === defaultProject?.id && (
+                              <span className="sr-only"> (default)</span>
+                            )}
+                          </span>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
                   </>
                 )}
-                <DropdownMenuItem onSelect={onAddProject} className={ui.menuItem}>
-                  <FolderPlus aria-hidden className="size-4" />
+                <DropdownMenuItem onClick={onAddProject}>
+                  <FolderPlus aria-hidden className="size-3.5" />
                   Add project…
                 </DropdownMenuItem>
               </DropdownMenuContent>
