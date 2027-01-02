@@ -1,4 +1,5 @@
 import {
+  Activity,
   useEffect,
   useEffectEvent,
   useRef,
@@ -6,17 +7,26 @@ import {
   useSyncExternalStore,
   type Ref,
 } from "react";
-import { ChevronRight, PanelLeft, SquarePen } from "lucide-react";
+import { ArrowLeft, ChevronRight, PanelLeft, SquarePen } from "lucide-react";
 import AISidebar from "./components/sidebar/AISidebar";
 import Composer, { OPEN_OVERLAY } from "./components/Composer";
 import ChatMessages from "./components/ChatView";
+import SettingsPage from "./components/SettingsPage";
 import { AiChatProvider } from "./context/useAIChat";
 import { ThreadProvider, useThreads } from "./context/useThreads";
+import { ThemeProvider } from "./context/useTheme";
 import { FileSearchProvider } from "./context/useFileSearch";
 import { useNewChat } from "./context/useNewChat";
 import { cn } from "./lib/utils";
-import { ui } from "./theme";
 import { isMac, shortcut } from "./lib/platform";
+import { Button } from "./components/ui/button";
+import { Kbd } from "./components/ui/kbd";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "./components/ui/tooltip";
 
 const SIDEBAR_KEY = "novus.sidebarOpen";
 const NARROW_QUERY = "(max-width: 767px)";
@@ -68,19 +78,30 @@ function SidebarToggle({
   onToggle: () => void;
   ref?: Ref<HTMLButtonElement>;
 }) {
+  const label = open ? "Hide sidebar" : "Show sidebar";
   return (
-    <button
-      ref={ref}
-      type="button"
-      onClick={onToggle}
-      aria-label={open ? "Hide sidebar" : "Show sidebar"}
-      aria-expanded={open}
-      aria-controls="chat-sidebar"
-      title={`${open ? "Hide" : "Show"} sidebar (${shortcut("B")})`}
-      className={cn(ui.iconButton, "app-no-drag")}
-    >
-      <PanelLeft aria-hidden className="size-4" />
-    </button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            ref={ref}
+            variant="ghost"
+            size="icon-lg"
+            onClick={onToggle}
+            aria-label={label}
+            aria-expanded={open}
+            aria-controls="chat-sidebar"
+            className="app-no-drag text-fg-muted hover:text-fg"
+          />
+        }
+      >
+        <PanelLeft aria-hidden className="size-4" />
+      </TooltipTrigger>
+      <TooltipContent side="bottom">
+        <span>{label}</span>
+        <Kbd>{shortcut("B")}</Kbd>
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -90,12 +111,16 @@ function ChatTopBar({
   toggleRef,
   canStartChat,
   onNewChat,
+  settingsOpen,
+  onCloseSettings,
 }: {
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
   toggleRef: Ref<HTMLButtonElement>;
   canStartChat: boolean;
   onNewChat: () => void;
+  settingsOpen: boolean;
+  onCloseSettings: () => void;
 }) {
   const { currentThread } = useThreads();
   const projectName = currentThread?.projectPath
@@ -118,19 +143,41 @@ function ChatTopBar({
             open={false}
             onToggle={onToggleSidebar}
           />
-          <button
-            type="button"
-            onClick={onNewChat}
-            disabled={!canStartChat}
-            aria-label="New chat"
-            title={`New chat (${shortcut("N")})`}
-            className={cn(ui.iconButton, "app-no-drag")}
-          >
-            <SquarePen aria-hidden className="size-4" />
-          </button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-lg"
+                  onClick={onNewChat}
+                  disabled={!canStartChat}
+                  aria-label="New chat"
+                  className="app-no-drag text-fg-muted hover:text-fg"
+                />
+              }
+            >
+              <SquarePen aria-hidden className="size-4" />
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              <span>New chat</span>
+              <Kbd>{shortcut("N")}</Kbd>
+            </TooltipContent>
+          </Tooltip>
         </div>
       )}
-      {currentThread ? (
+      {settingsOpen ? (
+        <div className="flex min-w-0 flex-1 items-center gap-2 text-[13px]">
+          <Button
+            variant="ghost"
+            onClick={onCloseSettings}
+            className="app-no-drag text-fg-muted hover:text-fg"
+          >
+            <ArrowLeft aria-hidden />
+            Back to chat
+          </Button>
+          <h1 className="m-0 truncate text-[13px] font-medium text-fg">Settings</h1>
+        </div>
+      ) : currentThread ? (
         <div className="flex min-w-0 flex-1 items-center gap-1.5 px-1 text-[13px]">
           <span
             className="max-w-[40%] shrink-0 truncate text-fg-muted"
@@ -157,11 +204,17 @@ function ChatLayout() {
     () => !narrowMedia.matches && readStoredPreference(),
   );
   const { projects, handleNewChat } = useNewChat();
+  const { currentThread } = useThreads();
+  const [view, setView] = useState<"chat" | "settings">("chat");
+  const settingsOpen = view === "settings";
 
   const topToggleRef = useRef<HTMLButtonElement>(null);
   const sidebarToggleRef = useRef<HTMLButtonElement>(null);
   // Where focus was when the narrow drawer opened, to hand it back on close
   const drawerOpenerRef = useRef<HTMLElement | null>(null);
+  const chatRef = useRef<HTMLDivElement>(null);
+  // Where focus was when Settings opened, to hand it back on close
+  const settingsOpenerRef = useRef<HTMLElement | null>(null);
 
   function setOpen(open: boolean) {
     if (open) {
@@ -184,10 +237,32 @@ function ChatLayout() {
     if (isNarrow) setOpen(false);
   }
 
+  function showChat() {
+    setView("chat");
+    closeDrawer();
+  }
+
+  function openSettings() {
+    if (!settingsOpen) {
+      const active = document.activeElement;
+      settingsOpenerRef.current = active instanceof HTMLElement ? active : null;
+      setView("settings");
+    }
+    closeDrawer();
+  }
+
   function startNewChat() {
+    // Without a project no chat starts, so Settings stays open.
+    if (projects.length > 0) setView("chat");
     void handleNewChat();
     closeDrawer();
   }
+
+  // Adding a project from the sidebar opens its first chat once it's created.
+  const threadID = currentThread?.id;
+  useEffect(() => {
+    if (threadID) setView("chat");
+  }, [threadID]);
 
   // Crossing the breakpoint: the drawer closes going narrow, and the stored
   // preference comes back going wide.
@@ -220,6 +295,36 @@ function ChatLayout() {
     }
   }, [sidebarOpen, isNarrow]);
 
+  // Switching views hides or unmounts the focused control. Go to the page
+  // that opened, or back to what had focus before Settings (else the
+  // composer). Focus that's still visible, like a sidebar row, stays put.
+  const wasSettingsOpen = useRef(settingsOpen);
+  useEffect(() => {
+    if (wasSettingsOpen.current === settingsOpen) return;
+    wasSettingsOpen.current = settingsOpen;
+
+    const active = document.activeElement;
+    const focusLost = !active || active === document.body;
+    if (settingsOpen) {
+      // Narrow, the drawer it may have been opened from is gone as well.
+      if (focusLost || isNarrow || chatRef.current?.contains(active)) {
+        document
+          .querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
+          ?.focus();
+      }
+      return;
+    }
+    const opener = settingsOpenerRef.current;
+    settingsOpenerRef.current = null;
+    if (focusLost) {
+      const target =
+        opener?.isConnected && opener !== document.body
+          ? opener
+          : document.getElementById("composer-input");
+      target?.focus();
+    }
+  }, [settingsOpen, isNarrow]);
+
   // Registered here, not in the sidebar, so ⌘N works with the sidebar hidden.
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     // Keys typed while an input method is composing belong to the IME.
@@ -233,6 +338,10 @@ function ChatLayout() {
     } else if ((event.metaKey || event.ctrlKey) && key === "n") {
       event.preventDefault();
       startNewChat();
+    } else if ((event.metaKey || event.ctrlKey) && key === ",") {
+      event.preventDefault();
+      if (settingsOpen) showChat();
+      else openSettings();
     } else if (
       key === "escape" &&
       isNarrow &&
@@ -243,6 +352,9 @@ function ChatLayout() {
       // Claimed, so the composer's window-level Esc doesn't also stop a reply
       event.preventDefault();
       setOpen(false);
+    } else if (key === "escape" && settingsOpen && !event.defaultPrevented) {
+      event.preventDefault();
+      setView("chat");
     }
   });
 
@@ -274,7 +386,9 @@ function ChatLayout() {
             />
           }
           reserveTrafficLights={hasMacTrafficLights}
-          onNavigate={closeDrawer}
+          onNavigate={showChat}
+          settingsOpen={settingsOpen}
+          onOpenSettings={openSettings}
         />
       )}
       {/* While the narrow drawer covers it, the chat is inert so Tab and
@@ -289,10 +403,20 @@ function ChatLayout() {
           toggleRef={topToggleRef}
           canStartChat={projects.length > 0}
           onNewChat={() => startNewChat()}
+          settingsOpen={settingsOpen}
+          onCloseSettings={() => setView("chat")}
         />
-        <ChatMessages />
-        <div className="shrink-0 px-4 pb-4 sm:px-6 sm:pb-5">
-          <Composer />
+        {settingsOpen && <SettingsPage />}
+        {/* Hidden rather than unmounted, so the draft survives a visit to
+            Settings. Activity also detaches the composer's window-level Esc,
+            which would otherwise stop a reply from there. */}
+        <div ref={chatRef} className="contents">
+          <Activity mode={settingsOpen ? "hidden" : "visible"}>
+            <ChatMessages />
+            <div className="shrink-0 px-4 pb-4 sm:px-6 sm:pb-5">
+              <Composer />
+            </div>
+          </Activity>
         </div>
       </main>
     </>
@@ -301,14 +425,18 @@ function ChatLayout() {
 
 export function AIWindow() {
   return (
-    <div className="flex h-full bg-canvas font-sans text-[13px] text-fg">
-      <FileSearchProvider>
-        <ThreadProvider>
-          <AiChatProvider>
-            <ChatLayout />
-          </AiChatProvider>
-        </ThreadProvider>
-      </FileSearchProvider>
-    </div>
+    <ThemeProvider>
+      <div className="flex h-full bg-canvas font-sans text-[13px] text-fg">
+        <TooltipProvider delay={300}>
+          <FileSearchProvider>
+            <ThreadProvider>
+              <AiChatProvider>
+                <ChatLayout />
+              </AiChatProvider>
+            </ThreadProvider>
+          </FileSearchProvider>
+        </TooltipProvider>
+      </div>
+    </ThemeProvider>
   );
 }

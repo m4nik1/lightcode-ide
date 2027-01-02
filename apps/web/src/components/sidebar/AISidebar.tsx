@@ -1,7 +1,11 @@
 import type { KeyboardEvent, ReactNode } from "react";
+import { Settings } from "lucide-react";
 import { NEW_CHAT_SHORTCUT, SidebarHeader } from "./SidebarHeader";
-import { ui } from "../../theme";
 import { cn } from "../../lib/utils";
+import { shortcut } from "../../lib/platform";
+import { Button } from "../ui/button";
+import { Kbd } from "../ui/kbd";
+import { Skeleton } from "../ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { ThreadCard } from "./ThreadCard";
 import { trpcClient } from "../../utils/trpc";
@@ -59,6 +63,8 @@ type AISidebarProps = {
   overlay?: boolean;
   /** Called after starting or opening a chat (closes the narrow drawer). */
   onNavigate?: () => void;
+  settingsOpen?: boolean;
+  onOpenSettings: () => void;
 };
 
 export default function AISidebar({
@@ -66,6 +72,8 @@ export default function AISidebar({
   reserveTrafficLights,
   overlay,
   onNavigate,
+  settingsOpen,
+  onOpenSettings,
 }: AISidebarProps) {
   const {
     getProjects,
@@ -89,8 +97,6 @@ export default function AISidebar({
     void handleNewChat(projectId);
     onNavigate?.();
   }
-
-  const secondaryButton = cn(ui.secondaryButton, "mt-3");
 
   // Docked, the sidebar is a navigation landmark. As the narrow overlay it's
   // a modal drawer (the chat behind it is inert), and ARIA doesn't allow a
@@ -132,10 +138,10 @@ export default function AISidebar({
               Loading chats
             </span>
             {[0, 1, 2].map((row) => (
-              <div
+              <Skeleton
                 key={row}
                 aria-hidden
-                className="h-3.5 animate-pulse rounded bg-surface-active"
+                className="h-3.5 bg-surface-active"
                 style={{ width: `${72 - row * 16}%` }}
               />
             ))}
@@ -150,13 +156,13 @@ export default function AISidebar({
             <p className="m-0 leading-5 text-fg-muted">
               Chats didn’t load. Check that the Novus server is running.
             </p>
-            <button
-              type="button"
+            <Button
+              variant="outline"
               onClick={() => void getThreads.refetch()}
-              className={secondaryButton}
+              className="mt-3"
             >
               Try again
-            </button>
+            </Button>
           </div>
         ) : threads.length === 0 ? (
           <p className="m-0 px-3 pt-1 leading-5 text-fg-muted">
@@ -168,11 +174,37 @@ export default function AISidebar({
               <ThreadCard
                 key={thread.id}
                 thread={thread}
+                settingsOpen={settingsOpen}
                 onOpen={onNavigate}
               />
             ))}
           </ul>
         )}
+      </div>
+
+      <div className="shrink-0 border-t border-line p-2">
+        <Button
+          variant="ghost"
+          size="lg"
+          onClick={onOpenSettings}
+          aria-current={settingsOpen ? "page" : undefined}
+          className={cn(
+            "h-9 w-full justify-start gap-2.5 rounded-lg px-3 text-[13px] text-fg-secondary",
+            settingsOpen &&
+              "bg-surface-active text-fg hover:bg-surface-active dark:hover:bg-surface-active",
+          )}
+        >
+          <Settings aria-hidden className="size-4 text-fg-muted" />
+          <span className="flex-1 text-left">Settings</span>
+          <Kbd
+            className={cn(
+              "bg-transparent px-0 font-normal text-fg-disabled",
+              settingsOpen && "text-fg-muted",
+            )}
+          >
+            {shortcut(",")}
+          </Kbd>
+        </Button>
       </div>
       {isFolderPickerOpen && (
         <FolderPickerDialog

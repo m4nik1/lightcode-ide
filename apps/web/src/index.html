@@ -5,6 +5,19 @@
     <title>Novus</title>
     <link rel="icon" type="image/svg+xml" href="./novus.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Sets the theme before first paint. Matches readTheme in useTheme.tsx.
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem("novus.theme");
+        } catch (e) {}
+        if (theme !== "novus" && theme !== "light" && theme !== "dark") {
+          theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "novus";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

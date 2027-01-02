@@ -6,7 +6,7 @@ import {
 } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { ui } from "../../theme";
+import { Button } from "./button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +20,7 @@ import {
 } from "./dropdown-menu";
 
 export type DropdownProps = {
-  /** Control that opens the menu (rendered with Radix `asChild`). */
+  /** Control that opens the menu (rendered with Base UI `render`). */
   trigger: ReactElement;
   children: ReactNode;
   disabled?: boolean;
@@ -52,14 +52,12 @@ export function Dropdown({
       defaultOpen={defaultOpen}
       onOpenChange={onOpenChange}
     >
-      <DropdownMenuTrigger asChild disabled={disabled}>
-        {trigger}
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger disabled={disabled} render={trigger} />
       <DropdownMenuContent
         align={align}
         side={side}
         sideOffset={sideOffset}
-        className={cn(ui.menuContent, "w-auto", contentClassName)}
+        className={cn("w-auto", contentClassName)}
       >
         {children}
       </DropdownMenuContent>
@@ -67,7 +65,7 @@ export function Dropdown({
   );
 }
 
-export type DropdownTriggerButtonProps = ComponentProps<"button"> & {
+export type DropdownTriggerButtonProps = ComponentProps<typeof Button> & {
   chevronClassName?: string;
 };
 
@@ -76,15 +74,17 @@ export function DropdownTriggerButton({
   className,
   chevronClassName,
   children,
+  variant = "ghost",
+  size = "lg",
   ...props
 }: DropdownTriggerButtonProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant={variant}
+      size={size}
       {...props}
       className={cn(
-        ui.ghostButton,
-        "group/trigger gap-1.5 px-2 disabled:pointer-events-none disabled:opacity-40",
+        "group/trigger gap-1.5 px-2 text-fg-secondary hover:text-fg",
         className,
       )}
     >
@@ -92,11 +92,11 @@ export function DropdownTriggerButton({
       <ChevronDownIcon
         aria-hidden
         className={cn(
-          "size-3.5 shrink-0 opacity-70 transition-transform group-data-[state=open]/trigger:rotate-180",
+          "size-3.5 shrink-0 opacity-70 transition-transform group-data-popup-open/trigger:rotate-180",
           chevronClassName,
         )}
       />
-    </button>
+    </Button>
   );
 }
 
@@ -106,23 +106,14 @@ export type DropdownItemProps = ComponentProps<typeof DropdownMenuItem> & {
 };
 
 export function DropdownItem({
-  className,
   keepOpen,
-  onSelect,
+  closeOnClick,
   ...props
 }: DropdownItemProps) {
   return (
     <DropdownMenuItem
+      closeOnClick={closeOnClick ?? !keepOpen}
       {...props}
-      onSelect={
-        keepOpen
-          ? (event) => {
-              event.preventDefault();
-              onSelect?.(event);
-            }
-          : onSelect
-      }
-      className={cn(ui.menuItem, className)}
     />
   );
 }
@@ -139,11 +130,15 @@ export function DropdownRadioGroup({
   "aria-label": ariaLabel,
   ...props
 }: DropdownRadioGroupProps) {
+  const labelId = useId();
+  if (!label) {
+    return <DropdownMenuRadioGroup aria-label={ariaLabel} {...props} />;
+  }
   return (
-    <>
-      {label && <DropdownLabel>{label}</DropdownLabel>}
+    <DropdownMenuGroup aria-labelledby={labelId}>
+      <DropdownLabel id={labelId}>{label}</DropdownLabel>
       <DropdownMenuRadioGroup aria-label={ariaLabel ?? label} {...props} />
-    </>
+    </DropdownMenuGroup>
   );
 }
 
@@ -155,23 +150,14 @@ export type DropdownRadioItemProps = ComponentProps<
 };
 
 export function DropdownRadioItem({
-  className,
   keepOpen,
-  onSelect,
+  closeOnClick,
   ...props
 }: DropdownRadioItemProps) {
   return (
     <DropdownMenuRadioItem
+      closeOnClick={closeOnClick ?? !keepOpen}
       {...props}
-      onSelect={
-        keepOpen
-          ? (event) => {
-              event.preventDefault();
-              onSelect?.(event);
-            }
-          : onSelect
-      }
-      className={cn(ui.menuItem, "pr-8", className)}
     />
   );
 }
@@ -198,23 +184,14 @@ export function DropdownGroup({
   );
 }
 
-export function DropdownLabel({
-  className,
-  ...props
-}: ComponentProps<typeof DropdownMenuLabel>) {
-  return (
-    <DropdownMenuLabel className={cn(ui.menuLabel, className)} {...props} />
-  );
+export function DropdownLabel(
+  props: ComponentProps<typeof DropdownMenuLabel>,
+) {
+  return <DropdownMenuLabel {...props} />;
 }
 
-export function DropdownSeparator({
-  className,
-  ...props
-}: ComponentProps<typeof DropdownMenuSeparator>) {
-  return (
-    <DropdownMenuSeparator
-      className={cn(ui.menuSeparator, className)}
-      {...props}
-    />
-  );
+export function DropdownSeparator(
+  props: ComponentProps<typeof DropdownMenuSeparator>,
+) {
+  return <DropdownMenuSeparator {...props} />;
 }

@@ -30,16 +30,30 @@ function updateServerStatus(status: string) {
   mainWindow?.webContents.send('server:status', serverStatus);
 }
 
+// Each web theme's canvas and text colors (index.css), and the native light or
+// dark mode for menus and dialogs.
+const TITLEBAR_THEMES = {
+  novus: { color: '#0b1414', symbolColor: '#f4efe3', source: 'dark' },
+  light: { color: '#f6f6f3', symbolColor: '#102221', source: 'light' },
+  dark: { color: '#09090b', symbolColor: '#fafafa', source: 'dark' },
+} as const;
+type ThemeId = keyof typeof TITLEBAR_THEMES;
+
+// The theme chosen in Settings, once the web app has reported it.
+let activeTheme: ThemeId | null = null;
+
 // Windows/Linux draw their window buttons over the hidden title bar. Paint
-// them in the web app's canvas and text colors (index.css) so they blend into
-// the top bar, which is 44px tall (h-11). macOS keeps its traffic lights.
+// them in the web app's colors so they blend into the top bar, which is 44px
+// tall (h-11). macOS keeps its traffic lights.
 function titleBarOverlay() {
-  const dark = nativeTheme.shouldUseDarkColors;
-  return {
-    color: dark ? '#0b1414' : '#f6f6f3',
-    symbolColor: dark ? '#f4efe3' : '#102221',
-    height: 44,
-  };
+  const theme = activeTheme ?? (nativeTheme.shouldUseDarkColors ? 'novus' : 'light');
+  const { color, symbolColor } = TITLEBAR_THEMES[theme];
+  return { color, symbolColor, height: 44 };
+}
+
+function updateTitleBarOverlay() {
+  if (isMac || !mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.setTitleBarOverlay(titleBarOverlay());
 }
 
 const createWindow = () => {
@@ -83,17 +97,19 @@ ipcMain.handle('dialog.openFolder', () => {
 
 ipcMain.handle('server:getStatus', () => serverStatus);
 
+ipcMain.handle('theme:set', (_event, theme: unknown) => {
+  if (typeof theme !== 'string' || !Object.hasOwn(TITLEBAR_THEMES, theme)) return;
+  activeTheme = theme as ThemeId;
+  nativeTheme.themeSource = TITLEBAR_THEMES[activeTheme].source;
+  // Novus and Dark share a source, so 'updated' alone would miss that switch.
+  updateTitleBarOverlay();
+});
+
 app.whenReady().then(async () => {
   createWindow();
 
-  // Follow the system light/dark switch, as the web app does.
-  if (!isMac) {
-    nativeTheme.on('updated', () => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.setTitleBarOverlay(titleBarOverlay());
-      }
-    });
-  }
+  // Until the web app reports its theme, follow the system light/dark switch.
+  if (!isMac) nativeTheme.on('updated', updateTitleBarOverlay);
 
   if (!shouldStartServer) {
     updateServerStatus('Disabled');

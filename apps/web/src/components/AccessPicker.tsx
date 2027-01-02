@@ -73,7 +73,7 @@ export default function AccessPicker({ disabled = false }: { disabled?: boolean 
             title={`Access: ${selected.label}`}
             className={cn(
               isFullAccess &&
-                "text-warning hover:text-warning-hover data-[state=open]:text-warning",
+                "text-warning hover:text-warning-hover data-popup-open:text-warning",
             )}
           >
             <selected.Icon aria-hidden className="size-4" strokeWidth={1.75} />
@@ -102,7 +102,7 @@ export default function AccessPicker({ disabled = false }: { disabled?: boolean 
               />
               <span className="flex flex-col gap-0.5">
                 <span>{label}</span>
-                <span className="text-[12px] text-fg-muted">{description}</span>
+                <span className="text-xs text-fg-muted">{description}</span>
               </span>
             </DropdownRadioItem>
           ))}

@@ -127,14 +127,14 @@ it("rejects blank sends, preserves Shift+Enter drafts, sends and stops a running
 
 it("sets model and reasoning in one menu trip and confirms full access", async () => {
   compose();
-  fireEvent.keyDown(button("Model: GPT-6 Luna, Low reasoning"), { key: "Enter" });
+  fireEvent.click(button("Model: GPT-6 Luna, Low reasoning"));
   fireEvent.click(await screen.findByRole("menuitemradio", { name: "Opus 5.5" }));
   fireEvent.click(screen.getByRole("menuitemradio", { name: /^High/ }));
   fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
   await screen.findByRole("button", { name: "Model: Opus 5.5, High reasoning" });
 
   const chooseFullAccess = async () => {
-    fireEvent.keyDown(button("Access: Edit project"), { key: "Enter" });
+    fireEvent.click(button("Access: Edit project"));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: /^Full access/ }));
     await screen.findByRole("alertdialog");
   };

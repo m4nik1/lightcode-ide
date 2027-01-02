@@ -54,13 +54,14 @@ export default function ModelPicker({ disabled = false }: { disabled?: boolean }
         <DropdownTriggerButton
           aria-label={triggerLabel}
           title={triggerLabel}
-          // ghostButton is shrink-0; here the trigger gives way first so the
+          // Button is shrink-0; here the trigger gives way first so the
           // toolbar never overflows on a narrow window.
           className="shrink min-w-0"
           chevronClassName="opacity-100 text-fg-muted"
         >
           <ProviderIcon aria-hidden className="size-4 shrink-0" />
-          <span className="truncate">{modelLabels[selectedModel]}</span>
+          {/* The space keeps the words apart where the name is matched to the text */}
+          <span className="truncate">{modelLabels[selectedModel]}</span>{" "}
           <span className="hidden shrink-0 font-normal text-fg-muted sm:inline">
             {effortLabels[thinking]}
           </span>
@@ -97,7 +98,7 @@ export default function ModelPicker({ disabled = false }: { disabled?: boolean }
         {REASONING_EFFORTS.map((effort) => (
           <DropdownRadioItem key={effort} value={effort} keepOpen>
             <span>{effortLabels[effort]}</span>
-            <span className="ml-auto pl-4 text-[12px] text-fg-muted">
+            <span className="ml-auto pl-4 text-xs text-fg-muted">
               {effortHints[effort]}
             </span>
           </DropdownRadioItem>

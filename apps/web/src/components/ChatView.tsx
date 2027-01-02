@@ -13,7 +13,8 @@ import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import { ArrowDown, Check, CircleAlert, Copy, FolderPlus, RotateCcw } from "lucide-react";
 import { cn } from "../lib/utils";
-import { ui } from "../theme";
+import { Button } from "./ui/button";
+import { Kbd } from "./ui/kbd";
 import { useChatSession } from "@/context/useChatSession";
 import { useAIChat } from "@/context/useAIChat";
 import { useThreads } from "@/context/useThreads";
@@ -119,14 +120,15 @@ function CodeBlock({ children, ...props }: ComponentProps<"pre">) {
     <div className="code-block">
       <div className="flex h-9 items-center justify-between border-b border-line pr-1.5 pl-3.5">
         <span className="text-[12px] text-fg-muted">{language ?? "Code"}</span>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => void copy(preRef.current?.textContent ?? "")}
           aria-label={language ? `Copy ${language} code` : "Copy code"}
-          className={cn(ui.ghostButton, "gap-1.5 px-2 text-[12px]")}
+          className="gap-1.5 text-fg-secondary hover:text-fg"
         >
           <CopyLabel status={status} />
-        </button>
+        </Button>
       </div>
       <pre ref={preRef} {...props}>
         {children}
@@ -168,17 +170,15 @@ function ReplyActions({ text }: { text: string }) {
 
   return (
     <div className="mt-2 -ml-2 flex">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={() => void copy(text)}
         aria-label="Copy reply"
-        className={cn(
-          ui.ghostButton,
-          "gap-1.5 px-2 text-[12px] text-fg-muted group-hover/reply:text-fg-secondary focus-visible:text-fg",
-        )}
+        className="gap-1.5 text-fg-muted group-hover/reply:text-fg-secondary focus-visible:text-fg"
       >
         <CopyLabel status={status} />
-      </button>
+      </Button>
     </div>
   );
 }
@@ -216,8 +216,9 @@ function ReplyEnding({
         <span>{message.error}</span>
       </p>
       {canRetry && (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="default"
           onClick={() => {
             if (!retryBlocked) onRetry();
           }}
@@ -227,14 +228,11 @@ function ReplyEnding({
           aria-label={
             retryBlocked ? "Try again. Wait for the running reply to finish" : undefined
           }
-          className={cn(
-            ui.ghostButton,
-            "-ml-2 gap-1.5 px-2 text-[13px] aria-disabled:cursor-not-allowed aria-disabled:text-fg-disabled aria-disabled:hover:bg-transparent aria-disabled:hover:text-fg-disabled",
-          )}
+          className="-ml-2 gap-1.5 text-fg-secondary hover:text-fg aria-disabled:cursor-not-allowed aria-disabled:text-fg-disabled aria-disabled:hover:bg-transparent aria-disabled:hover:text-fg-disabled"
         >
           <RotateCcw aria-hidden className="size-3.5" />
           Try again
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -267,17 +265,18 @@ function HistoryError({
             : "Couldn't load this chat. Check that the Novus server is running."}
         </span>
       </p>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="default"
         onClick={() => {
           document.getElementById("composer-input")?.focus();
           onRetry();
         }}
-        className={cn(ui.ghostButton, "gap-1.5 px-2 text-[13px]", partial && "-ml-2")}
+        className={cn("gap-1.5 text-fg-secondary hover:text-fg", partial && "-ml-2")}
       >
         <RotateCcw aria-hidden className="size-3.5" />
         Try again
-      </button>
+      </Button>
     </div>
   );
 }
@@ -343,14 +342,14 @@ function EmptyState() {
           Novus works inside a folder on your computer. Pick one, then ask for
           changes, explanations or reviews of its code.
         </p>
-        <button
-          type="button"
+        <Button
+          size="lg"
           onClick={() => void createProject()}
-          className={cn(ui.primaryButton, "mt-2 h-9 px-4")}
+          className="mt-2 h-9 gap-2 px-4"
         >
           <FolderPlus aria-hidden className="size-4" />
           Add project folder
-        </button>
+        </Button>
       </>
     );
   } else {
@@ -360,11 +359,8 @@ function EmptyState() {
           What should we build in {projectName}?
         </Title>
         <p className="m-0 text-[13px] text-fg-muted">
-          Type{" "}
-          <kbd className="rounded-md border border-line-strong bg-surface px-1.5 py-0.5 font-sans text-[12px] text-fg-secondary">
-            @
-          </kbd>{" "}
-          to point Novus at a file.
+          Type <Kbd className="border border-border bg-surface text-fg-secondary">@</Kbd> to
+          point Novus at a file.
         </p>
       </>
     );
@@ -594,8 +590,9 @@ export default function ChatMessages() {
           </ol>
         </div>
         {showJump && (
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="lg"
             onClick={() => {
               followRef.current = true;
               // The button unmounts once hidden; keep focus in the composer.
@@ -606,11 +603,11 @@ export default function ChatMessages() {
               ).matches;
               scrollToBottom(reduceMotion ? "auto" : "smooth");
             }}
-            className="absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-full border border-line-strong bg-raised px-3 text-[12px] font-medium text-fg-secondary shadow-popover transition-colors hover:text-fg"
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 gap-1.5 rounded-full bg-raised px-3 text-fg-secondary shadow-popover hover:bg-surface-hover hover:text-fg"
           >
             <ArrowDown aria-hidden className="size-3.5" />
             Jump to latest
-          </button>
+          </Button>
         )}
       </div>
     </AnnouncerContext.Provider>
