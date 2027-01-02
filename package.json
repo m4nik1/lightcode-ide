@@ -19,6 +19,7 @@
   "license": "ISC",
   "author": "Manik Soomro",
   "scripts": {
+    "dev": "npm run dev -w @novus/app",
     "desktop": "npm run dev -w @lightcode/desktop",
     "novus": "npm run dev -w @novus/app",
     "novus:build": "npm run build -w @novus/app",
