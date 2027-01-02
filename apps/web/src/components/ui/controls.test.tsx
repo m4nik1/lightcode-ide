@@ -7,6 +7,15 @@ import { Textarea } from "./textarea";
 import { Kbd, KbdGroup } from "./kbd";
 import { Skeleton } from "./skeleton";
 import { Separator } from "./separator";
+import {
+  Dropdown,
+  DropdownGroup,
+  DropdownItem,
+  DropdownRadioGroup,
+  DropdownRadioItem,
+  DropdownSeparator,
+  DropdownTriggerButton,
+} from "./Dropdown";
 import * as Menu from "./dropdown-menu";
 import * as Ctx from "./context-menu";
 import * as Dlg from "./dialog";
@@ -160,4 +169,38 @@ it("renders alert dialog trigger, media, and small size variant", async () => {
   );
   expect(await screen.findByRole("alertdialog")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Yes" })).toBeTruthy();
+});
+
+it("renders reusable Dropdown with groups, radio selection, keepOpen and no orange focus bar", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  const onValueChange = vi.fn();
+  const onKeepOpen = vi.fn();
+  const onClose = vi.fn();
+  render(
+    <Dropdown
+      defaultOpen
+      trigger={<DropdownTriggerButton>Menu</DropdownTriggerButton>}
+    >
+      <DropdownGroup label="Actions">
+        <DropdownItem keepOpen onClick={onKeepOpen}>Stay open</DropdownItem>
+        <DropdownItem onClick={onClose}>Close</DropdownItem>
+      </DropdownGroup>
+      <DropdownSeparator />
+      <DropdownRadioGroup label="Mode" value="a" onValueChange={onValueChange}>
+        <DropdownRadioItem value="a" keepOpen>Alpha</DropdownRadioItem>
+        <DropdownRadioItem value="b">Beta</DropdownRadioItem>
+      </DropdownRadioGroup>
+    </Dropdown>,
+  );
+
+  const stayOpen = screen.getByRole("menuitem", { name: "Stay open" });
+  expect(stayOpen.className).not.toContain("--color-ring");
+  fireEvent.click(stayOpen);
+  expect(onKeepOpen).toHaveBeenCalledOnce();
+  expect(screen.getByRole("menu")).toBeTruthy();
+
+  const beta = screen.getByRole("menuitemradio", { name: "Beta" });
+  expect(beta.className).not.toContain("--color-ring");
+  fireEvent.click(beta);
+  expect(onValueChange).toHaveBeenCalledWith("b", expect.anything());
 });

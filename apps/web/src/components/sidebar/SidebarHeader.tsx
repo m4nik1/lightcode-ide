@@ -5,16 +5,12 @@ import { shortcut } from "../../lib/platform";
 import type { ProjectRow } from "../../utils/trpc";
 import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
-import { Separator } from "../ui/separator";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
+  Dropdown,
+  DropdownGroup,
+  DropdownItem,
+  DropdownSeparator,
+} from "../ui/Dropdown";
 
 type SidebarHeaderProps = {
   projects: ProjectRow[];
@@ -83,63 +79,57 @@ export function SidebarHeader({
                 {NEW_CHAT_SHORTCUT}
               </Kbd>
             </button>
-            <Separator orientation="vertical" className="my-1.5 bg-line" />
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-lg"
-                    data-new-chat-menu
-                    aria-label="More ways to start: choose a project or add one"
-                    title="Choose a project or add one"
-                    className="group/trigger h-full w-9 rounded-none rounded-r-[7px] text-fg-muted hover:text-fg"
+            <Dropdown
+              align="end"
+              sideOffset={6}
+              contentClassName="w-60"
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon-lg"
+                  data-new-chat-menu
+                  aria-label="More ways to start: choose a project or add one"
+                  title="Choose a project or add one"
+                  className="group/trigger h-full w-9 rounded-none rounded-r-[7px] text-fg-muted hover:text-fg"
+                >
+                  <ChevronDownIcon
+                    aria-hidden
+                    className="size-4 transition-transform group-data-popup-open/trigger:rotate-180"
                   />
-                }
-              >
-                <ChevronDownIcon
-                  aria-hidden
-                  className="size-4 transition-transform group-data-popup-open/trigger:rotate-180"
-                />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                sideOffset={6}
-                className="w-60"
-              >
-                {projects.length > 0 && (
-                  <>
-                    <DropdownMenuGroup>
-                      <DropdownMenuLabel>New chat in</DropdownMenuLabel>
-                      {projects.map((project) => (
-                        <DropdownMenuItem
-                          key={project.id}
-                          title={project.path}
-                          onClick={() => onNewChat(project.id)}
-                        >
-                          {project.id === defaultProject?.id ? (
-                            <CheckIcon aria-hidden className="size-3.5" />
-                          ) : (
-                            <span aria-hidden className="size-3.5 shrink-0" />
+                </Button>
+              }
+            >
+              {projects.length > 0 && (
+                <>
+                  <DropdownGroup label="New chat in">
+                    {projects.map((project) => (
+                      <DropdownItem
+                        key={project.id}
+                        title={project.path}
+                        onClick={() => onNewChat(project.id)}
+                      >
+                        {project.id === defaultProject?.id ? (
+                          <CheckIcon aria-hidden className="size-3.5" />
+                        ) : (
+                          <span aria-hidden className="size-3.5 shrink-0" />
+                        )}
+                        <span className="min-w-0 truncate">
+                          {project.name}
+                          {project.id === defaultProject?.id && (
+                            <span className="sr-only"> (default)</span>
                           )}
-                          <span className="min-w-0 truncate">
-                            {project.name}
-                            {project.id === defaultProject?.id && (
-                              <span className="sr-only"> (default)</span>
-                            )}
-                          </span>
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuGroup>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-                <DropdownMenuItem onClick={onAddProject}>
-                  <FolderPlus aria-hidden className="size-3.5" />
-                  Add project…
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                        </span>
+                      </DropdownItem>
+                    ))}
+                  </DropdownGroup>
+                  <DropdownSeparator />
+                </>
+              )}
+              <DropdownItem onClick={onAddProject}>
+                <FolderPlus aria-hidden className="size-3.5" />
+                Add project…
+              </DropdownItem>
+            </Dropdown>
           </div>
         )}
       </div>

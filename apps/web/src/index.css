@@ -351,8 +351,7 @@ body {
 }
 
 .file-mention-row[aria-selected="true"] {
-  background: var(--color-selection);
-  box-shadow: inset 2px 0 0 var(--color-ring);
+  background: var(--color-surface-active);
 }
 
 .file-mention-icon {

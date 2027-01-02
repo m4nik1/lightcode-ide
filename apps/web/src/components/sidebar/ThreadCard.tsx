@@ -20,12 +20,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "../ui/context-menu";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
+import { Dropdown, DropdownItem } from "../ui/Dropdown";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { RelativeTime } from "./RelativeTime";
 
@@ -237,35 +232,36 @@ export function ThreadCard({ thread, settingsOpen, onOpen }: ThreadCardProps) {
         {/* A sibling of the row (buttons can't nest). Takes the time's place on
             hover, keyboard focus and while a menu is open; always shown on
             touch screens. A 24px target centered on the project line. */}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                ref={optionsRef}
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Options for ${thread.name}`}
-                className="absolute top-1.5 right-1.5 text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 group-has-focus-visible:opacity-100 group-has-data-popup-open:opacity-100 [@media(hover:none)]:opacity-100"
-              />
-            }
-          >
-            <MoreHorizontal aria-hidden className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" side="right" className="w-48">
-            <DropdownMenuItem
-              variant="destructive"
-              closeOnClick={!running}
-              aria-disabled={running || undefined}
-              onClick={() => {
-                if (running) return;
-                askToDelete(optionsRef.current);
-              }}
-              className={deleteItemClass}
+        <Dropdown
+          align="start"
+          side="right"
+          sideOffset={4}
+          contentClassName="w-48"
+          trigger={
+            <Button
+              ref={optionsRef}
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Options for ${thread.name}`}
+              className="absolute top-1.5 right-1.5 text-fg-muted opacity-0 hover:text-fg group-hover:opacity-100 group-has-focus-visible:opacity-100 group-has-data-popup-open:opacity-100 [@media(hover:none)]:opacity-100"
             >
-              <DeleteItemLabel running={running} />
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <MoreHorizontal aria-hidden className="size-4" />
+            </Button>
+          }
+        >
+          <DropdownItem
+            variant="destructive"
+            keepOpen={running}
+            aria-disabled={running || undefined}
+            onClick={() => {
+              if (running) return;
+              askToDelete(optionsRef.current);
+            }}
+            className={deleteItemClass}
+          >
+            <DeleteItemLabel running={running} />
+          </DropdownItem>
+        </Dropdown>
       </div>
 
       {deleteError && (
