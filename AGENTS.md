@@ -7,6 +7,11 @@
 - When implementing an approved change, explain the important decisions and verify the result with relevant tests or checks.
 - Treat a direct request to implement a specific change as explicit approval for that change.
 
+## Pull Requests
+
+- Omit file names from PR descriptions.
+- For design changes, include screenshots showing the changes in the PR description.
+
 ## Long Explanations
 
 - When an explanation or proposal is long (multiple files, diffs, or sections), present it as an HTML page instead of a long chat message.

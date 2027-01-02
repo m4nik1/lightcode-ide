@@ -22,10 +22,8 @@ export const ui = {
     "duration-120 ease-out data-[side=bottom]:slide-in-from-top-0.5 data-[side=left]:slide-in-from-right-0.5 data-[side=right]:slide-in-from-left-0.5 data-[side=top]:slide-in-from-bottom-0.5 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
   menuContent:
     "rounded-xl border border-line-strong bg-raised p-1 text-fg shadow-popover ring-0",
-  /** The highlighted item gets a 2px sunset bar: 7.4:1 (dark) / 4.0:1 (light)
-   *  against the menu surface; the background tint alone is ~1.2:1. */
   menuItem:
-    "min-h-8 rounded-lg px-2 py-1.5 text-[13px] text-fg focus:bg-surface-active focus:text-fg focus:shadow-[inset_2px_0_0_var(--color-ring)]",
+    "min-h-8 rounded-lg px-2 py-1.5 text-[13px] text-fg focus:bg-surface-active focus:text-fg",
   menuLabel: "px-2 pt-1.5 pb-1 text-[12px] font-medium text-fg-muted",
   menuSeparator: "mx-1 my-1 bg-line",
 } as const;

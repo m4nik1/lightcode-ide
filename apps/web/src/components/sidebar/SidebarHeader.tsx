@@ -5,13 +5,11 @@ import { shortcut } from "../../lib/platform";
 import { ui } from "../../theme";
 import type { ProjectRow } from "../../utils/trpc";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
+  Dropdown,
+  DropdownItem,
+  DropdownLabel,
+  DropdownSeparator,
+} from "../ui/Dropdown";
 
 type SidebarHeaderProps = {
   projects: ProjectRow[];
@@ -79,9 +77,11 @@ export function SidebarHeader({
                 {NEW_CHAT_SHORTCUT}
               </kbd>
             </button>
-            <span aria-hidden className="my-1.5 w-px bg-line" />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+            <Dropdown
+              align="end"
+              sideOffset={6}
+              contentClassName="w-60"
+              trigger={
                 <button
                   type="button"
                   data-new-chat-menu
@@ -94,46 +94,38 @@ export function SidebarHeader({
                     className="size-4 transition-transform group-data-[state=open]/trigger:rotate-180"
                   />
                 </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                sideOffset={6}
-                className={cn(ui.menuContent, "w-60")}
-              >
-                {projects.length > 0 && (
-                  <>
-                    <DropdownMenuLabel className={ui.menuLabel}>
-                      New chat in
-                    </DropdownMenuLabel>
-                    {projects.map((project) => (
-                      <DropdownMenuItem
-                        key={project.id}
-                        title={project.path}
-                        onSelect={() => onNewChat(project.id)}
-                        className={ui.menuItem}
-                      >
-                        {project.id === defaultProject?.id ? (
-                          <CheckIcon aria-hidden className="size-4" />
-                        ) : (
-                          <span aria-hidden className="size-4 shrink-0" />
+              }
+            >
+              {projects.length > 0 && (
+                <>
+                  <DropdownLabel>New chat in</DropdownLabel>
+                  {projects.map((project) => (
+                    <DropdownItem
+                      key={project.id}
+                      title={project.path}
+                      onSelect={() => onNewChat(project.id)}
+                    >
+                      {project.id === defaultProject?.id ? (
+                        <CheckIcon aria-hidden className="size-4" />
+                      ) : (
+                        <span aria-hidden className="size-4 shrink-0" />
+                      )}
+                      <span className="min-w-0 truncate">
+                        {project.name}
+                        {project.id === defaultProject?.id && (
+                          <span className="sr-only"> (default)</span>
                         )}
-                        <span className="min-w-0 truncate">
-                          {project.name}
-                          {project.id === defaultProject?.id && (
-                            <span className="sr-only"> (default)</span>
-                          )}
-                        </span>
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator className={ui.menuSeparator} />
-                  </>
-                )}
-                <DropdownMenuItem onSelect={onAddProject} className={ui.menuItem}>
-                  <FolderPlus aria-hidden className="size-4" />
-                  Add project…
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                      </span>
+                    </DropdownItem>
+                  ))}
+                  <DropdownSeparator />
+                </>
+              )}
+              <DropdownItem onSelect={onAddProject}>
+                <FolderPlus aria-hidden className="size-4" />
+                Add project…
+              </DropdownItem>
+            </Dropdown>
           </div>
         )}
       </div>
