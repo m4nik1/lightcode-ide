@@ -151,24 +151,25 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
               aria-current={isSelected ? "page" : undefined}
               onClick={open}
               className={cn(
-                "flex w-full select-none items-center rounded-lg py-2 pr-11 pl-3 text-left transition-colors focus-visible:-outline-offset-2",
+                "flex w-full select-none items-center rounded-lg px-3 py-2 text-left transition-colors focus-visible:-outline-offset-2",
                 isSelected ? "bg-surface-active" : "hover:bg-surface-hover",
               )}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span
                   className={cn(
-                    "truncate text-[13px] leading-5",
+                    "truncate pr-7 text-[13px] leading-5",
                     isSelected ? "font-medium text-fg" : "text-fg-secondary",
                   )}
                 >
                   {thread.name}
                 </span>
-                <span className="flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-fg-muted">
+                <span className="flex min-w-0 items-center justify-between gap-2 text-[12px] leading-4 text-fg-muted">
+                  <span className="truncate">{thread.project_name}</span>
                   <span className="sr-only">
                     {running
-                      ? "Responding, "
-                      : `${modelLabel(thread.model) ?? "No messages yet"}, `}
+                      ? ", Responding"
+                      : `, ${modelLabel(thread.model) ?? "No messages yet"}`}
                   </span>
                   {running ? (
                     <LoaderCircle
@@ -178,7 +179,6 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
                   ) : (
                     <ModelLogo aria-hidden className="size-3 shrink-0" />
                   )}
-                  <span className="truncate">{thread.project_name}</span>
                 </span>
               </span>
             </button>
@@ -217,7 +217,7 @@ export function ThreadCard({ thread, onOpen }: ThreadCardProps) {
               aria-label={`Options for ${thread.name}`}
               className={cn(
                 ui.iconButton,
-                "absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100",
+                "absolute top-1.5 right-1.5 size-6 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100",
                 isSelected && "opacity-100",
               )}
             >
