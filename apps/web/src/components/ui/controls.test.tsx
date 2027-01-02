@@ -193,6 +193,7 @@ it("renders reusable Dropdown with groups, radio selection, keepOpen and no oran
     </Dropdown>,
   );
 
+  const trigger = screen.getByRole("button", { name: "Menu" });
   const stayOpen = screen.getByRole("menuitem", { name: "Stay open" });
   expect(stayOpen.className).not.toContain("--color-ring");
   fireEvent.click(stayOpen);
@@ -203,4 +204,11 @@ it("renders reusable Dropdown with groups, radio selection, keepOpen and no oran
   expect(beta.className).not.toContain("--color-ring");
   fireEvent.click(beta);
   expect(onValueChange).toHaveBeenCalledWith("b", expect.anything());
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
+
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Close" }));
+  expect(onClose).toHaveBeenCalledOnce();
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 });
