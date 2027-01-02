@@ -77,7 +77,6 @@ export function SidebarHeader({
                 {NEW_CHAT_SHORTCUT}
               </kbd>
             </button>
-            <span aria-hidden className="my-1.5 w-px bg-line" />
             <Dropdown
               align="end"
               sideOffset={6}
